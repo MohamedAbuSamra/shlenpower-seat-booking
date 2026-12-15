@@ -1,0 +1,12 @@
+# Fly.io — BullMQ workers (1 machine runs 2 worker processes; free 3-machine cap)
+app = "shlenpower-seat-worker"
+primary_region = "sjc"
+
+[env]
+  NODE_ENV = "production"
+  WORKER_ID = "fly-worker"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"
+  cpus = 1

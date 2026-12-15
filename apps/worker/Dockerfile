@@ -15,5 +15,7 @@ WORKDIR /app
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/apps/api/package.json ./apps/api/package.json
 COPY --from=build /app/apps/api/dist ./apps/api/dist
+COPY --from=build /app/apps/api/scripts ./apps/api/scripts
+RUN chmod +x /app/apps/api/scripts/start-workers.sh
 WORKDIR /app/apps/api
-CMD ["node", "dist/worker.js"]
+CMD ["sh", "scripts/start-workers.sh"]
