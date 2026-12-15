@@ -23,7 +23,7 @@ cp apps/web/.env.example apps/web/.env.development
 - API code **requires** `DATABASE_URL` and `REDIS_URL` (no password baked into source).
 - Compose: `npm run compose:up` loads `.env.development` for interpolation — passwords stay off the compose YAML in git.
 - Neon / Render: paste `DATABASE_URL` in the host dashboard (`sync: false` in `render.yaml`). Rotate if a real secret was ever pasted into a commit or chat.
-- Git history was rewritten (filter-repo + force-push) to remove the old local demo password the local demo DB password. Neon `DATABASE_URL` was never in git; keep rotating it in Neon/Render if it was ever shared outside the Dashboard.
+- Git history was rewritten (filter-repo + force-push) to remove the old well-known local demo DB password from every commit. Neon `DATABASE_URL` was never in git; rotate it in Neon/Render if it was ever shared outside the Dashboard.
 
 ## npm
 
