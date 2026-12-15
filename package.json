@@ -24,7 +24,9 @@
     "start:web:local": "node scripts/run-with-env.js local -- npm run start --workspace=@shlenpower/web",
     "typecheck": "npm run build --workspace=@shlenpower/contracts && npm run build --workspace=@shlenpower/api",
     "verify": "npm run build --workspace=@shlenpower/contracts && npm run build --workspace=@shlenpower/api && npm run build --workspace=@shlenpower/web",
-    "test": "npm run test --workspace=@shlenpower/api",
-    "load": "npm run load --workspace=@shlenpower/api"
+    "test": "node scripts/run-with-env.js development -- npm run test --workspace=@shlenpower/api",
+    "load": "node scripts/run-with-env.js development -- npm run load --workspace=@shlenpower/api",
+    "compose:up": "docker compose --env-file .env.development up --build",
+    "compose:down": "docker compose --env-file .env.development down"
   }
 }

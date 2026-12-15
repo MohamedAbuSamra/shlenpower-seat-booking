@@ -1,22 +1,35 @@
 # Environment runbook
 
-All tunable values live in env files — not hardcoded in app code.
+Tunables live in **local** env files. Secrets never belong in git.
 
-| Profile | File | Typical use |
+| Profile | File (gitignored) | Typical use |
 | --- | --- | --- |
 | `development` | `.env.development` (+ `apps/web/.env.development`) | Day-to-day local |
 | `local` | `.env.local` | LAN overrides |
 | `production` | `.env` | Prod-shaped local runs |
 
+Committed templates only: `.env.example`, `apps/web/.env.example` (placeholders — no real passwords).
+
 ```bash
 cp .env.example .env.development
 cp apps/web/.env.example apps/web/.env.development
+# Set POSTGRES_PASSWORD, then fix DATABASE_URL to match.
 ```
+
+## Security
+
+- **Do not commit** `.env`, `.env.development`, `.env.local`, or any file with real DB/Redis/Neon passwords.
+- `.env.example` uses `REPLACE_ME` / empty password — fill only in gitignored copies.
+- API code **requires** `DATABASE_URL` and `REDIS_URL` (no password baked into source).
+- Compose: `npm run compose:up` loads `.env.development` for interpolation — passwords stay off the compose YAML in git.
+- Neon / Render: paste `DATABASE_URL` in the host dashboard (`sync: false` in `render.yaml`). Rotate if a real secret was ever pasted into a commit or chat.
+- History rewrite (BFG / filter-repo + force-push) is **not** done by default — only if a real production secret leaked and you explicitly approve.
 
 ## npm
 
 ```bash
 npm run dev:api / dev:web          # development profile via scripts/run-with-env.js
+npm run compose:up                 # docker compose --env-file .env.development up --build
 npm run build:dev | build:local | build:prod
 npm run verify
 ```
@@ -25,12 +38,18 @@ The runner **never overrides** variables already set (Docker / Render / CI win).
 
 ## Variables
 
-### Connections
+### Secrets (required — set locally)
 
-| Key | Default (local) |
+| Key | Notes |
 | --- | --- |
-| `DATABASE_URL` | `postgres://USER:PASSWORD@localhost:5432/booking` |
-| `REDIS_URL` | `redis://localhost:6379` |
+| `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | Compose Postgres |
+| `DATABASE_URL` | Full Postgres URL (required at API runtime) |
+| `REDIS_URL` | Redis URL (required at API runtime) |
+
+### Connections (non-secret)
+
+| Key | Default |
+| --- | --- |
 | `PORT` | `3001` (API) |
 | `INSTANCE_ID` / `WORKER_ID` | `local-api` / `local-worker` |
 | `CORS_ORIGIN` | unset = permissive |
@@ -74,8 +93,8 @@ Code entry points: `apps/api/src/config/env.ts`, `apps/web/src/lib/env.ts`.
 
 ## Docker Compose
 
-Uses `env_file: .env.development` for APIs/workers/migrate, and overrides `DATABASE_URL` / `REDIS_URL` to the `postgres` / `redis` service hostnames. Web build args take `NEXT_PUBLIC_*` from the shell / `.env.development`.
+`npm run compose:up` → `docker compose --env-file .env.development up --build`. Services rebuild `DATABASE_URL` with the `postgres` hostname; Redis points at `redis`. No passwords in `docker-compose.yml`.
 
 ## Render
 
-Blueprint sets connection + public URLs. Paste Neon `DATABASE_URL` when asked. Add the booking-rule keys in the Render dashboard if you change defaults.
+Blueprint asks for Neon `DATABASE_URL` at deploy (`sync: false`). Never put that URL in the repo.

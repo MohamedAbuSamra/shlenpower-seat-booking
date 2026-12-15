@@ -1,7 +1,17 @@
 /**
- * Central API env — every tunable value lives here (loaded from process.env / .env*).
- * Docker, Render, and scripts/run-with-env.js inject these; local defaults match .env.example.
+ * Central API env — tunables from process.env / .env* (via run-with-env / Compose / Render).
+ * Secrets (DATABASE_URL, REDIS_URL) have no password fallbacks in source — set them locally.
  */
+
+function required(name: string): string {
+  const value = process.env[name];
+  if (value === undefined || value.trim() === '') {
+    throw new Error(
+      `Missing required env ${name}. Copy .env.example → .env.development and set secrets (see ENV.md).`,
+    );
+  }
+  return value.trim();
+}
 
 function str(name: string, fallback: string): string {
   const value = process.env[name];
@@ -31,11 +41,8 @@ function list(name: string, fallback: string): string[] {
 }
 
 export const env = {
-  databaseUrl: str(
-    'DATABASE_URL',
-    'postgres://USER:PASSWORD@localhost:5432/booking',
-  ),
-  redisUrl: str('REDIS_URL', 'redis://localhost:6379'),
+  databaseUrl: required('DATABASE_URL'),
+  redisUrl: required('REDIS_URL'),
   port: int('PORT', 3001),
   instanceId: str('INSTANCE_ID', 'local'),
   workerId: str('WORKER_ID', 'local'),

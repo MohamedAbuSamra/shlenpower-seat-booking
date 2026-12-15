@@ -6,14 +6,18 @@ Hold seats for ten minutes, confirm the booking, or join a waitlist. Built as a 
 | --- | --- |
 | Stack | NestJS 10 · PostgreSQL · Redis/BullMQ · Next.js 14 · `@shlenpower/contracts` |
 | Locales | Arabic (default) + English, full RTL |
-| Review path | `docker compose up --build` |
+| Review path | `npm run compose:up` (loads gitignored `.env.development`) |
 | Docs | [AGENTS.md](AGENTS.md) · [ENV.md](ENV.md) · [DESIGN.md](DESIGN.md) |
 
 ## Quick start (Docker)
 
 ```bash
-docker compose up --build
+cp .env.example .env.development          # set POSTGRES_PASSWORD + DATABASE_URL
+cp apps/web/.env.example apps/web/.env.development
+npm run compose:up                        # docker compose --env-file .env.development up --build
 ```
+
+Secrets stay in gitignored `.env.development` — see [ENV.md](ENV.md).
 
 | Service | URL |
 | --- | --- |

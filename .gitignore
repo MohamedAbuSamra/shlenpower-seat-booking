@@ -1,12 +1,14 @@
 node_modules
 dist
 .next
+# Secrets / local env — never commit real credentials
 .env
-.env.development
-**/.env.development
-.env.local
-**/.env.local
-.env.*.local
+.env.*
+!**/.env.example
+!.env.example
+*.pem
+*.key
+secrets/
 *.log
 .DS_Store
 coverage
