@@ -28,8 +28,9 @@ services:
         value: render-worker
       - key: DATABASE_URL
         sync: false
+      # Blueprint create_new may suffix service names (e.g. -wtog); keep CORS in sync with the live web URL.
       - key: CORS_ORIGIN
-        value: https://shlenpower-seat-booking-web.onrender.com
+        value: https://shlenpower-seat-booking-web-wtog.onrender.com
       - key: REDIS_URL
         fromService:
           name: shlenpower-seat-booking-redis
@@ -48,4 +49,4 @@ services:
       - key: NODE_VERSION
         value: "22"
       - key: NEXT_PUBLIC_API_URL
-        value: https://shlenpower-seat-booking-api.onrender.com
+        value: https://shlenpower-seat-booking-api-wtog.onrender.com
