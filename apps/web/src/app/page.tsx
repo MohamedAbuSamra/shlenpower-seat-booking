@@ -3,9 +3,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ErrorCode, EventInfo, Hold, Me, Seat } from '@shlenpower/contracts';
 import { apiFetch } from '@/lib/api';
-import { Locale, messages } from '@/lib/i18n';
+import { Locale, messages, normalizeEmail, validateEmail } from '@/lib/i18n';
 
-const STORAGE_USER = 'booking-user-name';
+const STORAGE_EMAIL = 'booking-user-email';
 const STORAGE_LOCALE = 'booking-locale';
 
 function formatEventTime(startsAt: string, eventTz: string, locale: Locale): string {
@@ -26,14 +26,15 @@ function formatEventTime(startsAt: string, eventTz: string, locale: Locale): str
 }
 
 export default function HomePage() {
-  const [locale, setLocale] = useState<Locale>('en');
-  const [userName, setUserName] = useState('');
+  const [locale, setLocale] = useState<Locale>('ar');
+  const [email, setEmail] = useState('');
   const [entered, setEntered] = useState(false);
   const [event, setEvent] = useState<EventInfo | null>(null);
   const [seats, setSeats] = useState<Seat[]>([]);
   const [me, setMe] = useState<Me | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [error, setError] = useState('');
+  const [gateError, setGateError] = useState('');
   const [waitSection, setWaitSection] = useState('A');
   const [waitCount, setWaitCount] = useState(2);
   const [countdown, setCountdown] = useState('');
@@ -41,14 +42,22 @@ export default function HomePage() {
   const t = messages[locale];
 
   useEffect(() => {
-    const name = localStorage.getItem(STORAGE_USER) ?? '';
-    setUserName(name);
-    if (name.trim()) {
+    const storedEmail =
+      localStorage.getItem(STORAGE_EMAIL) ?? localStorage.getItem('booking-user-name') ?? '';
+    if (storedEmail.includes('@') && validateEmail(storedEmail) === 'ok') {
+      const normalized = normalizeEmail(storedEmail);
+      setEmail(normalized);
       setEntered(true);
+    } else if (storedEmail) {
+      // Old name-based identity — ask for email instead.
+      localStorage.removeItem('booking-user-name');
     }
     const stored = localStorage.getItem(STORAGE_LOCALE) as Locale | null;
     if (stored === 'ar' || stored === 'en') {
       setLocale(stored);
+    } else {
+      setLocale('ar');
+      localStorage.setItem(STORAGE_LOCALE, 'ar');
     }
   }, []);
 
@@ -58,22 +67,22 @@ export default function HomePage() {
   }, [locale]);
 
   const refresh = useCallback(async () => {
-    if (!userName.trim()) {
+    if (!email.trim()) {
       return;
     }
-    const ev = await apiFetch<EventInfo>('/events/current', userName);
+    const ev = await apiFetch<EventInfo>('/events/current', email);
     if (ev.data) {
       setEvent(ev.data);
-      const seatRes = await apiFetch<Seat[]>(`/events/${ev.data.id}/seats`, userName);
+      const seatRes = await apiFetch<Seat[]>(`/events/${ev.data.id}/seats`, email);
       if (seatRes.data) {
         setSeats(seatRes.data);
       }
     }
-    const meRes = await apiFetch<Me>('/me', userName);
+    const meRes = await apiFetch<Me>('/me', email);
     if (meRes.data) {
       setMe(meRes.data);
     }
-  }, [userName]);
+  }, [email]);
 
   useEffect(() => {
     if (!entered) {
@@ -147,7 +156,7 @@ export default function HomePage() {
     }
     setError('');
     setBusy(true);
-    const res = await apiFetch<Hold>(`/events/${event.id}/holds`, userName, {
+    const res = await apiFetch<Hold>(`/events/${event.id}/holds`, email, {
       method: 'POST',
       body: JSON.stringify({ seatIds: selected }),
     });
@@ -165,7 +174,7 @@ export default function HomePage() {
       return;
     }
     setBusy(true);
-    const res = await apiFetch(`/holds/${me.activeHold.holdId}/confirm`, userName, {
+    const res = await apiFetch(`/holds/${me.activeHold.holdId}/confirm`, email, {
       method: 'POST',
       body: '{}',
     });
@@ -182,7 +191,7 @@ export default function HomePage() {
       return;
     }
     setBusy(true);
-    await apiFetch(`/holds/${me.activeHold.holdId}`, userName, { method: 'DELETE' });
+    await apiFetch(`/holds/${me.activeHold.holdId}`, email, { method: 'DELETE' });
     setBusy(false);
     await refresh();
   };
@@ -193,7 +202,7 @@ export default function HomePage() {
     }
     setError('');
     setBusy(true);
-    const res = await apiFetch(`/events/${event.id}/waitlist`, userName, {
+    const res = await apiFetch(`/events/${event.id}/waitlist`, email, {
       method: 'POST',
       body: JSON.stringify({ section: waitSection, count: waitCount }),
     });
@@ -206,16 +215,25 @@ export default function HomePage() {
   };
 
   const enterHall = () => {
-    const name = userName.trim();
-    if (!name) {
+    setGateError('');
+    const check = validateEmail(email);
+    if (check === 'invalid') {
+      setGateError(t.emailInvalid);
       return;
     }
-    localStorage.setItem(STORAGE_USER, name);
-    setUserName(name);
+    if (check === 'too_long') {
+      setGateError(t.emailTooLong);
+      return;
+    }
+    const normalized = normalizeEmail(email);
+    localStorage.setItem(STORAGE_EMAIL, normalized);
+    localStorage.removeItem('booking-user-name');
+    setEmail(normalized);
     setEntered(true);
   };
 
   const dir = locale === 'ar' ? 'rtl' : 'ltr';
+  const emailOk = validateEmail(email) === 'ok';
 
   if (!entered) {
     return (
@@ -249,24 +267,33 @@ export default function HomePage() {
           </h1>
           <p className="hero-copy">{t.tagline}</p>
           <div className="hero-actions">
-            <div className="field">
-              <label htmlFor="user-name">{t.yourName}</label>
+            <div className="field" style={{ minWidth: 'min(100%, 280px)' }}>
+              <label htmlFor="user-email">{t.yourEmail}</label>
               <input
-                id="user-name"
-                value={userName}
-                autoComplete="nickname"
-                onChange={(e) => setUserName(e.target.value)}
+                id="user-email"
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                dir="ltr"
+                placeholder="name@example.com"
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  setGateError('');
+                }}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') {
                     enterHall();
                   }
                 }}
               />
+              <span style={{ fontSize: '0.8rem', color: 'var(--ink-soft)' }}>{t.emailHint}</span>
             </div>
-            <button type="button" className="btn btn-primary" onClick={enterHall} disabled={!userName.trim()}>
+            <button type="button" className="btn btn-primary" onClick={enterHall} disabled={!emailOk}>
               {t.enter}
             </button>
           </div>
+          {gateError ? <p className="error">{gateError}</p> : null}
         </section>
       </div>
     );
@@ -278,7 +305,9 @@ export default function HomePage() {
         <strong>{event?.name ?? t.loading}</strong>
         {event ? <span>{formatEventTime(event.startsAt, event.timezone, locale)}</span> : null}
         <div style={{ marginInlineStart: 'auto', display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-          <span style={{ color: 'var(--ink-soft)', fontSize: '0.9rem' }}>{userName}</span>
+          <span className="seat-id" style={{ color: 'var(--ink-soft)', fontSize: '0.9rem' }}>
+            {email}
+          </span>
           <div className="lang-toggle" aria-label={t.language}>
             <button
               type="button"
@@ -309,7 +338,7 @@ export default function HomePage() {
               setSelected([]);
             }}
           >
-            {t.changeName}
+            {t.changeEmail}
           </button>
         </div>
       </header>

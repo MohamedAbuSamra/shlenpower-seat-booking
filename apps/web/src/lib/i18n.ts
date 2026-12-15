@@ -8,7 +8,10 @@ export type Messages = {
   brand: string;
   brandLine: string;
   tagline: string;
-  yourName: string;
+  yourEmail: string;
+  emailHint: string;
+  emailInvalid: string;
+  emailTooLong: string;
   enter: string;
   language: string;
   event: string;
@@ -29,8 +32,7 @@ export type Messages = {
   yourPosition: string;
   waitlistOffer: string;
   bookings: string;
-  continueMap: string;
-  changeName: string;
+  changeEmail: string;
   errors: ErrorMessages;
   retryAfter: string;
   loading: string;
@@ -41,7 +43,10 @@ export const messages: Record<Locale, Messages> = {
     brand: 'Shlenpower',
     brandLine: 'Seat Booking',
     tagline: 'Pick your seats for Summer Concert. Hold them for ten minutes, then make them yours.',
-    yourName: 'Your name',
+    yourEmail: 'Email',
+    emailHint: 'Used to identify your holds and bookings (max 50 characters).',
+    emailInvalid: 'Enter a valid email address.',
+    emailTooLong: 'Email must be 50 characters or fewer.',
     enter: 'Enter the hall',
     language: 'Language',
     event: 'Event',
@@ -62,8 +67,7 @@ export const messages: Record<Locale, Messages> = {
     yourPosition: 'Your position',
     waitlistOffer: 'Waitlist offer — seats are held for you',
     bookings: 'Your bookings',
-    continueMap: 'Open seat map',
-    changeName: 'Change name',
+    changeEmail: 'Change email',
     errors: {
       INVALID_REQUEST: 'Invalid request.',
       SEAT_UNAVAILABLE: 'Those seats are no longer available.',
@@ -82,7 +86,10 @@ export const messages: Record<Locale, Messages> = {
     brand: 'Shlenpower',
     brandLine: 'حجز المقاعد',
     tagline: 'اختر مقاعدك لحفلة الصيف. احجزها مؤقتاً لعشر دقائق، ثم أكّد الحجز.',
-    yourName: 'اسمك',
+    yourEmail: 'البريد الإلكتروني',
+    emailHint: 'يُستخدم للتعرف على حجوزاتك (بحد أقصى 50 حرفاً).',
+    emailInvalid: 'أدخل بريداً إلكترونياً صالحاً.',
+    emailTooLong: 'يجب ألا يتجاوز البريد 50 حرفاً.',
     enter: 'ادخل القاعة',
     language: 'اللغة',
     event: 'الفعالية',
@@ -103,8 +110,7 @@ export const messages: Record<Locale, Messages> = {
     yourPosition: 'ترتيبك',
     waitlistOffer: 'عرض من قائمة الانتظار — المقاعد محجوزة لك',
     bookings: 'حجوزاتك',
-    continueMap: 'افتح خريطة المقاعد',
-    changeName: 'تغيير الاسم',
+    changeEmail: 'تغيير البريد',
     errors: {
       INVALID_REQUEST: 'طلب غير صالح.',
       SEAT_UNAVAILABLE: 'المقاعد لم تعد متاحة.',
@@ -120,3 +126,23 @@ export const messages: Record<Locale, Messages> = {
     loading: 'جاري التحميل…',
   },
 };
+
+/** Assignment X-User-Id max length. */
+export const USER_ID_MAX = 50;
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export function normalizeEmail(raw: string): string {
+  return raw.trim().toLowerCase();
+}
+
+export function validateEmail(raw: string): 'ok' | 'invalid' | 'too_long' {
+  const email = normalizeEmail(raw);
+  if (!email || !EMAIL_RE.test(email)) {
+    return 'invalid';
+  }
+  if (email.length > USER_ID_MAX) {
+    return 'too_long';
+  }
+  return 'ok';
+}
