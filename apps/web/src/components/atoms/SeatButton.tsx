@@ -21,6 +21,10 @@ export function SeatButton({ seat, selected, disabled, tip, onToggle }: Props) {
         className={`seat ${seat.status} ${selected ? 'selected' : ''}`}
         onClick={() => onToggle(seat)}
       />
+      {/* Visible hover label (native title is slow / easy to miss). */}
+      <span className="seat-hover-label" aria-hidden="true">
+        {seat.seatId}
+      </span>
       {tip ? (
         <span className="seat-tip" role="status">
           {tip}

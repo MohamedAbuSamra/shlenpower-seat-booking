@@ -758,8 +758,52 @@ html[dir='rtl'] .hall-slider__chevron {
   z-index: 0;
 }
 
+.seat-wrap:hover,
+.seat-wrap:focus-within {
+  z-index: 5;
+}
+
 .seat-wrap.has-tip {
   z-index: 6;
+}
+
+.seat-hover-label {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 0.4rem);
+  transform: translateX(-50%) translateY(3px);
+  z-index: 7;
+  width: max-content;
+  padding: 0.28rem 0.45rem;
+  border-radius: 7px;
+  background: #0a0a0a;
+  color: #fafafa;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  text-align: center;
+  box-shadow: 0 8px 18px rgba(10, 10, 10, 0.2);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.14s var(--ease),
+    transform 0.14s var(--ease),
+    visibility 0.14s var(--ease);
+}
+
+.seat-wrap:hover .seat-hover-label,
+.seat-wrap:focus-within .seat-hover-label {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* Max-seat tip wins over the id label on the same seat. */
+.seat-wrap.has-tip .seat-hover-label {
+  opacity: 0;
+  visibility: hidden;
 }
 
 .seat-tip {
