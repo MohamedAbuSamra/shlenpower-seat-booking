@@ -262,12 +262,12 @@ export default function HomePage() {
             </button>
           </div>
           <h1 className="brand">
-            {t.brand}
-            <span>{t.brandLine}</span>
+            <span className="brand-name">{t.brand}</span>
+            <span className="brand-line">{t.brandLine}</span>
           </h1>
           <p className="hero-copy">{t.tagline}</p>
           <div className="hero-actions">
-            <div className="field" style={{ minWidth: 'min(100%, 280px)' }}>
+            <div className="field">
               <label htmlFor="user-email">{t.yourEmail}</label>
               <input
                 id="user-email"
@@ -287,7 +287,7 @@ export default function HomePage() {
                   }
                 }}
               />
-              <span style={{ fontSize: '0.8rem', color: 'var(--ink-soft)' }}>{t.emailHint}</span>
+              <span className="field-hint">{t.emailHint}</span>
             </div>
             <button type="button" className="btn btn-primary" onClick={enterHall} disabled={!emailOk}>
               {t.enter}
@@ -304,10 +304,8 @@ export default function HomePage() {
       <header className="event-line">
         <strong>{event?.name ?? t.loading}</strong>
         {event ? <span>{formatEventTime(event.startsAt, event.timezone, locale)}</span> : null}
-        <div style={{ marginInlineStart: 'auto', display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-          <span className="seat-id" style={{ color: 'var(--ink-soft)', fontSize: '0.9rem' }}>
-            {email}
-          </span>
+        <div className="event-tools">
+          <span className="user-chip seat-id">{email}</span>
           <div className="lang-toggle" aria-label={t.language}>
             <button
               type="button"
@@ -403,9 +401,7 @@ export default function HomePage() {
           {me?.activeHold ? (
             <div className="hold-banner">
               <div>
-                <div style={{ fontSize: '0.8rem', letterSpacing: '0.06em', textTransform: 'uppercase' }}>
-                  {t.expiresIn}
-                </div>
+                <div className="hold-label">{t.expiresIn}</div>
                 <div className="countdown">{countdown}</div>
                 {me.activeHold.fromWaitlist ? <p>{t.waitlistOffer}</p> : null}
                 <p className="seat-id">{me.activeHold.seatIds.join(', ')}</p>
@@ -423,8 +419,8 @@ export default function HomePage() {
 
           <div className="panel">
             <h3>{t.waitlist}</h3>
-            <div className="actions" style={{ marginBottom: '0.75rem' }}>
-              <div className="field" style={{ minWidth: 90 }}>
+            <div className="actions wait-fields">
+              <div className="field">
                 <label htmlFor="wait-section">{t.waitlistSection}</label>
                 <select id="wait-section" value={waitSection} onChange={(e) => setWaitSection(e.target.value)}>
                   {(event?.sections ?? ['A', 'B', 'C', 'D', 'E']).map((s) => (
@@ -434,7 +430,7 @@ export default function HomePage() {
                   ))}
                 </select>
               </div>
-              <div className="field" style={{ minWidth: 90 }}>
+              <div className="field">
                 <label htmlFor="wait-count">{t.waitlistCount}</label>
                 <input
                   id="wait-count"
@@ -477,7 +473,7 @@ export default function HomePage() {
 
       <div className={`dock ${selected.length > 0 && !me?.activeHold ? 'open' : ''}`}>
         <div>
-          <div style={{ fontWeight: 650 }}>
+          <div className="dock-count">
             {selected.length} {t.selected}
           </div>
           <div className="seat-id">{selected.join(', ')}</div>
