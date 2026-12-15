@@ -5,7 +5,8 @@ import { ApiError } from './api-error';
 @Injectable()
 export class UserIdMiddleware implements NestMiddleware {
   use(req: Request, res: Response, next: NextFunction): void {
-    if (req.path === '/health') {
+    const path = (req.originalUrl ?? req.url ?? req.path ?? '').split('?')[0];
+    if (path === '/health' || path.endsWith('/health')) {
       next();
       return;
     }
