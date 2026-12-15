@@ -1,6 +1,8 @@
 const SECTIONS = new Set(['A', 'B', 'C', 'D', 'E']);
 
-export function parseSeatId(seatId: string): { section: string; row: number; number: number } | null {
+export function parseSeatId(
+  seatId: string,
+): { section: string; row: number; number: number } | null {
   const m = /^([A-E])-(\d+)-(\d+)$/.exec(seatId);
   if (!m) {
     return null;

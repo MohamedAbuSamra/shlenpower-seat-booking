@@ -20,23 +20,31 @@ NestJS + Next.js monorepo for the Shlenpower Group event seat-booking take-home.
 ## Layout
 
 ```
-apps/api/                 Nest API + migrate/seed/load + embedded worker entry
-apps/web/src/app/         Next routes (page + layout + globals)
-apps/web/src/components/  WelcomeGate, SeatMap, BookingSidebar, SelectionDock, …
-apps/web/src/lib/         apiFetch, i18n, seat grouping, time helpers
-apps/worker/              Worker packaging (same API worker bundle)
-packages/contracts        Shared TS types compiled before api/web builds
-scripts/                  run-with-env.js, cloud start helpers
+apps/api/src/
+  controllers/     HTTP only (BookingController)
+  services/        Business rules (BookingService)
+  repositories/    SQL only (BookingRepository)
+  domain/          Pure helpers (seat-utils)
+  modules/         Nest wiring (BookingModule)
+  db/              Pool + DatabaseService / transactions
+  common/          ApiError, middleware, rate limit, idempotency
+  worker/          BullMQ processors → BookingService
+apps/web/src/app/         Next routes
+apps/web/src/components/  WelcomeGate, SeatMap, …
+apps/web/src/lib/         apiFetch, i18n, helpers
+packages/contracts        Shared HTTP types
+scripts/                  run-with-env.js
 ```
 
 ## Conventions (align with Mohamed’s TS apps)
 
-1. **Shared contracts first** — change `packages/contracts` before API/web consumers; rebuild contracts in workspace `build` scripts.
-2. **Env profiles** — use `npm run dev:*` / `build:*` / `start:*` which go through `scripts/run-with-env.js`. Docker/Render inject env directly and are never overridden by the runner.
-3. **Verify gate** — `npm run verify` builds contracts + api + web before claiming done.
-4. **Arabic-first UI** — default locale `ar`, `html lang/dir` synced on locale change; email gate identity (`X-User-Id` ≤ 50). Fonts via `next/font`: EN Bricolage + Plus Jakarta; AR Noto Kufi + IBM Plex Sans Arabic (Pulse/Daqayeq use Tajawal/Cairo — same job, already polished here).
-5. **Seat correctness** — pessimistic `FOR UPDATE` + conditional updates (see DESIGN.md). Prefer DB as source of truth over Redis locks alone.
-6. **Live seat map** — web polls every 1.5s (no SSE yet).
+1. **MVC on the API** — controllers → services → repositories. Controllers never run SQL; repositories never throw HTTP/business `ApiError` for rule checks (service does); services never format HTTP responses.
+2. **Shared contracts first** — change `packages/contracts` before API/web consumers.
+3. **Env profiles** — `npm run dev:*` / `build:*` / `start:*` via `scripts/run-with-env.js` (never overrides Docker/Render env).
+4. **Verify gate** — `npm run verify` builds contracts + api + web.
+5. **Arabic-first UI** — default `ar`, `html` lang/dir sync; email as `X-User-Id` (≤ 50).
+6. **Seat correctness** — pessimistic `FOR UPDATE` (DESIGN.md); DB is source of truth.
+7. **Live seat map** — web polls every 1.5s.
 
 ## Scripts (root)
 
@@ -50,10 +58,10 @@ scripts/                  run-with-env.js, cloud start helpers
 ## Request path (API)
 
 ```
-HTTP → Nest middleware (X-User-Id) → controller → BookingService → pg pool / Redis / BullMQ
+HTTP → UserIdMiddleware → BookingController
+  → BookingService (rules + queues)
+    → BookingRepository (SQL via DatabaseService / transactions)
 ```
-
-Controllers stay thin; booking invariants live in `booking.service.ts`.
 
 ## Safety
 

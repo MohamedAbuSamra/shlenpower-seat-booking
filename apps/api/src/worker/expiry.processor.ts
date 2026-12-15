@@ -1,7 +1,7 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Job } from 'bullmq';
-import { BookingService } from '../booking/booking.service';
 import { HOLD_EXPIRY_QUEUE } from '../queue/queue.constants';
+import { BookingService } from '../services/booking.service';
 
 @Processor(HOLD_EXPIRY_QUEUE)
 export class ExpiryProcessor extends WorkerHost {

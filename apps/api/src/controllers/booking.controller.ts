@@ -15,19 +15,20 @@ import type {
   HealthResponse,
   JoinWaitlistRequest,
 } from '@shlenpower/contracts';
-import { ApiError } from '../common/api-error';
 import { getUserId } from '../common/user-id.middleware';
 import { IdempotencyService } from '../common/idempotency.service';
 import { RateLimitService } from '../common/rate-limit.service';
 import { withTimeout } from '../common/with-timeout';
+import { DatabaseService } from '../db/database.service';
 import { RedisService } from '../redis/redis.service';
-import { getPool } from '../db/pool';
-import { BookingService } from './booking.service';
+import { BookingService } from '../services/booking.service';
 
+/** Presentation layer — HTTP only. Business rules live in BookingService. */
 @Controller()
 export class BookingController {
   constructor(
     private readonly booking: BookingService,
+    private readonly db: DatabaseService,
     private readonly idempotency: IdempotencyService,
     private readonly rateLimit: RateLimitService,
     private readonly redis: RedisService,
@@ -38,7 +39,7 @@ export class BookingController {
     let db = false;
     let redisUp = false;
     try {
-      await withTimeout(getPool().query('SELECT 1'), 2500);
+      await withTimeout(this.db.pool.query('SELECT 1'), 2500);
       db = true;
     } catch {
       db = false;
@@ -49,7 +50,6 @@ export class BookingController {
     } catch {
       redisUp = false;
     }
-    // Always 200 with dependency status (keeps Render free health checks unblocked).
     return {
       status: db && redisUp ? 'ok' : 'degraded',
       database: db ? 'up' : 'down',
@@ -58,20 +58,14 @@ export class BookingController {
   }
 
   @Get('events/current')
-  async getCurrentEvent() {
-    const { rows } = await getPool().query(
-      'SELECT id FROM events ORDER BY starts_at LIMIT 1',
-    );
-    if (rows.length === 0) {
-      throw new ApiError('INVALID_REQUEST', 'No event available', 404);
-    }
-    return this.booking.getEvent(rows[0].id);
+  getCurrentEvent() {
+    return this.booking.getCurrentEvent();
   }
 
   @Get('events/:eventId')
-  async getEvent(@Param('eventId') eventId: string) {
+  getEvent(@Param('eventId') eventId: string) {
     if (eventId === 'current') {
-      return this.getCurrentEvent();
+      return this.booking.getCurrentEvent();
     }
     return this.booking.getEvent(eventId);
   }
@@ -147,7 +141,11 @@ export class BookingController {
   }
 
   @Delete('waitlist/:entryId')
-  async cancelWaitlist(@Param('entryId') entryId: string, @Req() req: Request, @Res() res: Response) {
+  async cancelWaitlist(
+    @Param('entryId') entryId: string,
+    @Req() req: Request,
+    @Res() res: Response,
+  ) {
     await this.booking.cancelWaitlist(entryId, getUserId(req));
     res.status(204).send();
   }

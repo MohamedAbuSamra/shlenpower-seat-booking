@@ -1,7 +1,7 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Job } from 'bullmq';
-import { BookingService } from '../booking/booking.service';
 import { WAITLIST_OFFER_QUEUE } from '../queue/queue.constants';
+import { BookingService } from '../services/booking.service';
 
 type WaitlistJob = {
   eventId: string;
