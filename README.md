@@ -2,6 +2,8 @@
 
 Full-stack seat booking service (NestJS, PostgreSQL, Redis, BullMQ workers, Next.js).
 
+HTTP shapes shared by the API and the web app live in `packages/contracts` (`@shlenpower/contracts`): events, seats, holds, bookings, waitlist entries, and error codes.
+
 ## Quick start
 
 ```bash

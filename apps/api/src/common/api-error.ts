@@ -1,13 +1,6 @@
-export type ErrorCode =
-  | 'INVALID_REQUEST'
-  | 'SEAT_UNAVAILABLE'
-  | 'ACTIVE_HOLD_EXISTS'
-  | 'IDEMPOTENCY_KEY_REUSED'
-  | 'RATE_LIMITED'
-  | 'HOLD_NOT_FOUND'
-  | 'HOLD_EXPIRED'
-  | 'HOLD_NOT_ACTIVE'
-  | 'ALREADY_ON_WAITLIST';
+import type { ErrorCode } from '@shlenpower/contracts';
+
+export type { ErrorCode };
 
 export class ApiError extends Error {
   constructor(

@@ -2,6 +2,16 @@ import { InjectQueue } from '@nestjs/bullmq';
 import { Injectable } from '@nestjs/common';
 import { Queue } from 'bullmq';
 import { v4 as uuidv4 } from 'uuid';
+import type {
+  Booking,
+  EventInfo,
+  Hold,
+  Me,
+  Seat,
+  SeatStatus,
+  WaitlistEntry,
+  WaitlistStatus,
+} from '@shlenpower/contracts';
 import { ApiError } from '../common/api-error';
 import { HOLD_EXPIRY_QUEUE, WAITLIST_OFFER_QUEUE } from '../queue/queue.constants';
 import { getPool } from '../db/pool';
@@ -21,7 +31,7 @@ export class BookingService {
     @InjectQueue(WAITLIST_OFFER_QUEUE) private readonly waitlistQueue: Queue,
   ) {}
 
-  async getEvent(eventId: string) {
+  async getEvent(eventId: string): Promise<EventInfo> {
     const pool = getPool();
     const { rows } = await pool.query(
       'SELECT id, name, starts_at, timezone FROM events WHERE id = $1',
@@ -44,7 +54,7 @@ export class BookingService {
     };
   }
 
-  async listSeats(eventId: string, userId: string) {
+  async listSeats(eventId: string, userId: string): Promise<Seat[]> {
     const pool = getPool();
     const { rows } = await pool.query(
       `SELECT s.seat_id, s.section, s.row_num, s.seat_number, s.active_hold_id, s.active_booking_id, h.user_id AS hold_user
@@ -55,17 +65,17 @@ export class BookingService {
       [eventId],
     );
     return rows.map((r) => {
-      let status: 'free' | 'held' | 'booked' | 'mine' = 'free';
+      let status: SeatStatus = 'free';
       if (r.active_booking_id) {
         status = 'booked';
       } else if (r.active_hold_id) {
         status = r.hold_user === userId ? 'mine' : 'held';
       }
       return {
-        seatId: r.seat_id,
-        section: r.section,
-        row: r.row_num,
-        number: r.seat_number,
+        seatId: String(r.seat_id),
+        section: String(r.section),
+        row: Number(r.row_num),
+        number: Number(r.seat_number),
         status,
       };
     });
@@ -76,7 +86,7 @@ export class BookingService {
     userId: string,
     seatIds: string[],
     options?: { fromWaitlist?: boolean },
-  ) {
+  ): Promise<Hold> {
     const validation = validateSeatIds(seatIds);
     if (validation) {
       throw new ApiError('INVALID_REQUEST', validation, 400);
@@ -156,7 +166,7 @@ export class BookingService {
     );
   }
 
-  async confirmHold(holdId: string, userId: string) {
+  async confirmHold(holdId: string, userId: string): Promise<Booking> {
     const pool = getPool();
     const client = await pool.connect();
     try {
@@ -419,7 +429,12 @@ export class BookingService {
     return available.slice(0, count);
   }
 
-  async joinWaitlist(eventId: string, userId: string, section: string, count: number) {
+  async joinWaitlist(
+    eventId: string,
+    userId: string,
+    section: string,
+    count: number,
+  ): Promise<WaitlistEntry> {
     if (!['A', 'B', 'C', 'D', 'E'].includes(section)) {
       throw new ApiError('INVALID_REQUEST', 'Invalid section', 400);
     }
@@ -461,7 +476,7 @@ export class BookingService {
     }
   }
 
-  async getMe(userId: string) {
+  async getMe(userId: string): Promise<Me> {
     const pool = getPool();
     const holdRes = await pool.query<HoldRow>(
       `SELECT h.id, h.expires_at, h.from_waitlist,
@@ -477,7 +492,13 @@ export class BookingService {
        FROM bookings b WHERE b.user_id = $1 ORDER BY b.created_at DESC`,
       [userId],
     );
-    const waitlist = await pool.query(
+    const waitlist = await pool.query<{
+      entry_id: string;
+      section: string;
+      count: number;
+      status: WaitlistStatus;
+      position: number;
+    }>(
       `SELECT id AS entry_id, section, seat_count AS count, status, position
        FROM waitlist_entries
        WHERE user_id = $1 AND status IN ('waiting', 'offered')
@@ -495,10 +516,16 @@ export class BookingService {
             }
           : null,
       bookings: bookings.rows.map((b) => ({
-        bookingId: b.booking_id,
-        seatIds: b.seat_ids,
+        bookingId: b.booking_id as string,
+        seatIds: b.seat_ids as string[],
       })),
-      waitlist: waitlist.rows,
+      waitlist: waitlist.rows.map((entry) => ({
+        entryId: entry.entry_id,
+        section: entry.section,
+        count: Number(entry.count),
+        status: entry.status,
+        position: Number(entry.position),
+      })),
     };
   }
 }

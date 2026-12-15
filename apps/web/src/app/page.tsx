@@ -1,35 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { ErrorCode, EventInfo, Hold, Me, Seat } from '@shlenpower/contracts';
 import { apiFetch } from '@/lib/api';
 import { Locale, messages } from '@/lib/i18n';
-
-type Seat = {
-  seatId: string;
-  section: string;
-  row: number;
-  number: number;
-  status: 'free' | 'held' | 'booked' | 'mine';
-};
-
-type EventInfo = {
-  id: string;
-  name: string;
-  startsAt: string;
-  timezone: string;
-  sections: string[];
-};
-
-type Me = {
-  activeHold: {
-    holdId: string;
-    seatIds: string[];
-    expiresAt: string;
-    fromWaitlist: boolean;
-  } | null;
-  bookings: { bookingId: string; seatIds: string[] }[];
-  waitlist: { entryId: string; section: string; count: number; status: string; position: number }[];
-};
 
 const STORAGE_USER = 'booking-user-name';
 const STORAGE_LOCALE = 'booking-locale';
@@ -135,7 +109,7 @@ export default function HomePage() {
   }, [seats]);
 
   const showError = (code: string, retryAfter?: number) => {
-    const msg = t.errors[code as keyof typeof t.errors] ?? code;
+    const msg = t.errors[code as ErrorCode] ?? code;
     setError(retryAfter ? `${msg} ${t.retryAfter.replace('{seconds}', String(retryAfter))}` : msg);
   };
 
@@ -158,7 +132,7 @@ export default function HomePage() {
       return;
     }
     setError('');
-    const res = await apiFetch<{ holdId: string }>(`/events/${event.id}/holds`, userName, {
+    const res = await apiFetch<Hold>(`/events/${event.id}/holds`, userName, {
       method: 'POST',
       body: JSON.stringify({ seatIds: selected }),
     });

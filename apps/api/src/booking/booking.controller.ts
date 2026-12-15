@@ -10,6 +10,11 @@ import {
   Res,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
+import type {
+  CreateHoldRequest,
+  HealthResponse,
+  JoinWaitlistRequest,
+} from '@shlenpower/contracts';
 import { ApiError } from '../common/api-error';
 import { getUserId } from '../common/user-id.middleware';
 import { IdempotencyService } from '../common/idempotency.service';
@@ -28,7 +33,7 @@ export class BookingController {
   ) {}
 
   @Get('health')
-  async health() {
+  async health(): Promise<HealthResponse> {
     let db = false;
     let redisUp = false;
     try {
@@ -74,7 +79,7 @@ export class BookingController {
   @Post('events/:eventId/holds')
   async createHold(
     @Param('eventId') eventId: string,
-    @Body() body: { seatIds: string[] },
+    @Body() body: CreateHoldRequest,
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
     @Headers('idempotency-key') idempotencyKey?: string,
@@ -122,7 +127,7 @@ export class BookingController {
   @Post('events/:eventId/waitlist')
   async joinWaitlist(
     @Param('eventId') eventId: string,
-    @Body() body: { section: string; count: number },
+    @Body() body: JoinWaitlistRequest,
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {

@@ -1,10 +1,19 @@
+import type { ApiErrorBody } from '@shlenpower/contracts';
+
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080';
+
+export interface ApiResult<T> {
+  data?: T;
+  error?: ApiErrorBody;
+  status: number;
+  retryAfter?: number;
+}
 
 export async function apiFetch<T>(
   path: string,
   userId: string,
   options: RequestInit = {},
-): Promise<{ data?: T; error?: { code: string; message: string; unavailable?: string[] }; status: number; retryAfter?: number }> {
+): Promise<ApiResult<T>> {
   const res = await fetch(`${API_BASE}${path}`, {
     ...options,
     headers: {

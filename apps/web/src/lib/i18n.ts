@@ -1,16 +1,8 @@
+import type { ErrorCode } from '@shlenpower/contracts';
+
 export type Locale = 'en' | 'ar';
 
-type ErrorMessages = {
-  INVALID_REQUEST: string;
-  SEAT_UNAVAILABLE: string;
-  ACTIVE_HOLD_EXISTS: string;
-  IDEMPOTENCY_KEY_REUSED: string;
-  RATE_LIMITED: string;
-  HOLD_NOT_FOUND: string;
-  HOLD_EXPIRED: string;
-  HOLD_NOT_ACTIVE: string;
-  ALREADY_ON_WAITLIST: string;
-};
+type ErrorMessages = Record<ErrorCode, string>;
 
 export type Messages = {
   title: string;
