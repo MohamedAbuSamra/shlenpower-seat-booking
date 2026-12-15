@@ -69,6 +69,7 @@ services:
     plan: free
     region: oregon
     rootDir: apps/web
+    # NEXT_PUBLIC_* must exist at build time (Next inlines them into the client bundle).
     buildCommand: cd ../.. && npm install --include=dev && npm run build --workspace=@shlenpower/contracts && npm run build --workspace=@shlenpower/web
     startCommand: npx next start --hostname 0.0.0.0
     envVars:
