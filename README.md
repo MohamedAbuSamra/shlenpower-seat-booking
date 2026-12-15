@@ -14,6 +14,20 @@ docker compose up --build
 
 Migrations and seed run automatically before API and workers start. Seed creates **Summer Concert** (20 June 2027, 20:00 `Asia/Amman`) with 500 seats.
 
+## Free cloud demo (Render + Neon)
+
+Docker is still the review setup above (two API instances, two workers). This path is a public demo on free tiers only.
+
+1. Create a free Postgres database at [Neon](https://neon.tech). Copy the connection string. Prefer the **pooled** string, and keep `sslmode=require`.
+2. Open the Render blueprint: [Deploy shlenpower-seat-booking](https://render.com/deploy?repo=https://github.com/MohamedAbuSamra/shlenpower-seat-booking).
+3. When Render asks for `DATABASE_URL`, paste the Neon string. Do not commit it.
+4. Render creates a free Key Value instance for Redis and two free web services. Confirm every plan says **Free** before you accept.
+
+- Web: https://shlenpower-seat-booking-web.onrender.com
+- API: https://shlenpower-seat-booking-api.onrender.com
+
+Free web services sleep after 15 minutes and take about a minute to wake. The API process also runs the worker, because a separate Render worker is not on the free plan. Neon and the free Redis instance can cold-start or drop in-memory queue data on restart.
+
 ## Tests and load
 
 With services running:

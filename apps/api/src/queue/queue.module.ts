@@ -7,7 +7,7 @@ const redisUrl = process.env.REDIS_URL ?? 'redis://localhost:6379';
 @Module({
   imports: [
     BullModule.forRoot({
-      connection: { url: redisUrl },
+      connection: { url: redisUrl, maxRetriesPerRequest: null },
     }),
     BullModule.registerQueue(
       { name: HOLD_EXPIRY_QUEUE },

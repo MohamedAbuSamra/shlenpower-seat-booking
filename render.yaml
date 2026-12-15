@@ -1,0 +1,50 @@
+# Free cloud demo. The assignment review path is still `docker compose up`
+# (two API instances and two workers). Render background workers are paid,
+# so this blueprint runs the worker inside the free API web service.
+# Postgres is Neon: paste DATABASE_URL when Render asks. Do not commit it.
+
+services:
+  - type: keyvalue
+    name: shlenpower-seat-booking-redis
+    plan: free
+    region: oregon
+    ipAllowList: []
+    maxmemoryPolicy: noeviction
+
+  - type: web
+    name: shlenpower-seat-booking-api
+    runtime: node
+    plan: free
+    region: oregon
+    rootDir: apps/api
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: sh scripts/start-cloud.sh
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: INSTANCE_ID
+        value: render-api
+      - key: WORKER_ID
+        value: render-worker
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        fromService:
+          name: shlenpower-seat-booking-redis
+          type: keyvalue
+          property: connectionString
+
+  - type: web
+    name: shlenpower-seat-booking-web
+    runtime: node
+    plan: free
+    region: oregon
+    rootDir: apps/web
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: npx next start --hostname 0.0.0.0
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NEXT_PUBLIC_API_URL
+        value: https://shlenpower-seat-booking-api.onrender.com
