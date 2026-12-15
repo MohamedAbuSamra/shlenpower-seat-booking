@@ -6,7 +6,13 @@ import { env } from '../config/env';
 export class UserIdMiddleware implements NestMiddleware {
   use(req: Request, res: Response, next: NextFunction): void {
     const path = (req.originalUrl ?? req.url ?? req.path ?? '').split('?')[0];
-    if (path === '/health' || path.endsWith('/health')) {
+    // Health + Socket.IO handshake must not require X-User-Id.
+    if (
+      path === '/health' ||
+      path.endsWith('/health') ||
+      path === '/socket.io' ||
+      path.startsWith('/socket.io/')
+    ) {
       next();
       return;
     }
