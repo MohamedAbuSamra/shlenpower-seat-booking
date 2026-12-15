@@ -33,7 +33,7 @@ export class BookingController {
   ) {}
 
   @Get('health')
-  async health(): Promise<HealthResponse> {
+  async health(@Res({ passthrough: true }) res: Response): Promise<HealthResponse> {
     let db = false;
     let redisUp = false;
     try {
@@ -48,7 +48,15 @@ export class BookingController {
     } catch {
       redisUp = false;
     }
-    return { status: 'ok', database: db ? 'up' : 'down', redis: redisUp ? 'up' : 'down' };
+    const ok = db && redisUp;
+    if (!ok) {
+      res.status(503);
+    }
+    return {
+      status: ok ? 'ok' : 'degraded',
+      database: db ? 'up' : 'down',
+      redis: redisUp ? 'up' : 'down',
+    };
   }
 
   @Get('events/current')

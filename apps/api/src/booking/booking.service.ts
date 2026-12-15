@@ -40,8 +40,8 @@ export class BookingService {
     if (rows.length === 0) {
       throw new ApiError('INVALID_REQUEST', 'Event not found', 404);
     }
-    const event = rows[0];
-  const sectionRows = await pool.query(
+      const event = rows[0];
+    const sectionRows = await pool.query(
       'SELECT DISTINCT section FROM seats WHERE event_id = $1 ORDER BY section',
       [eventId],
     );
@@ -312,17 +312,23 @@ export class BookingService {
     let remaining: string[] = [];
     try {
       await client.query('BEGIN');
+      // R7: offer using free seats in the section (not only the just-released ids).
       const freeInSection = await client.query(
         `SELECT seat_id FROM seats
-         WHERE event_id = $1 AND section = $2 AND seat_id = ANY($3::text[])
+         WHERE event_id = $1 AND section = $2
            AND active_hold_id IS NULL AND active_booking_id IS NULL
          ORDER BY seat_id FOR UPDATE`,
-        [eventId, section, releasedSeatIds],
+        [eventId, section],
       );
       let available = freeInSection.rows.map((r) => r.seat_id as string);
       if (available.length === 0) {
         await client.query('COMMIT');
         return;
+      }
+      // Prefer seating from the release batch when those seats are still free.
+      const releasedFree = available.filter((id) => releasedSeatIds.includes(id));
+      if (releasedFree.length > 0) {
+        available = [...releasedFree, ...available.filter((id) => !releasedSeatIds.includes(id))];
       }
       const entries = await client.query(
         `SELECT id, user_id, seat_count FROM waitlist_entries

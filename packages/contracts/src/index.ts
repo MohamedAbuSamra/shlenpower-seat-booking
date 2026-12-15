@@ -82,7 +82,7 @@ export interface ApiErrorResponse {
 }
 
 export interface HealthResponse {
-  status: 'ok';
+  status: 'ok' | 'degraded';
   database: 'up' | 'down';
   redis: 'up' | 'down';
 }

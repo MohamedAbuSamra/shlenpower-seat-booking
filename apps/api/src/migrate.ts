@@ -1,4 +1,4 @@
-import { readFileSync } from 'fs';
+import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { getPool, closePool } from './db/pool';
 
@@ -10,14 +10,17 @@ async function main(): Promise<void> {
       applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `);
-  const migrations = ['001_initial.sql'];
+  const dir = join(__dirname, 'db', 'migrations');
+  const migrations = readdirSync(dir)
+    .filter((f) => f.endsWith('.sql'))
+    .sort();
   for (const file of migrations) {
-    const id = file.replace('.sql', '');
+    const id = file.replace(/\.sql$/, '');
     const { rows } = await pool.query('SELECT 1 FROM schema_migrations WHERE id = $1', [id]);
     if (rows.length > 0) {
       continue;
     }
-    const sql = readFileSync(join(__dirname, 'db', 'migrations', file), 'utf8');
+    const sql = readFileSync(join(dir, file), 'utf8');
     await pool.query('BEGIN');
     try {
       await pool.query(sql);

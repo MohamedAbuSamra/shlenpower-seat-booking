@@ -72,7 +72,4 @@ CREATE TABLE waitlist_entries (
 CREATE UNIQUE INDEX idx_waitlist_user_waiting ON waitlist_entries(event_id, user_id, section)
   WHERE status = 'waiting';
 
-CREATE TABLE schema_migrations (
-  id TEXT PRIMARY KEY,
-  applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
+-- schema_migrations is created by migrate.ts before applying SQL files.

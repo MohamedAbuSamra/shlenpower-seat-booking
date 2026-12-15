@@ -1,7 +1,6 @@
-# Free cloud demo. The assignment review path is still `docker compose up`
-# (two API instances and two workers). Render background workers are paid,
-# so this blueprint runs the worker inside the free API web service.
-# Postgres is Neon: paste DATABASE_URL when Render asks. Do not commit it.
+# Live demo on Render free tier + Neon Postgres.
+# Review path remains `docker compose up` (2 API instances + 2 workers).
+# Render background workers are paid, so two worker processes run inside the API web service.
 
 services:
   - type: keyvalue
@@ -29,6 +28,8 @@ services:
         value: render-worker
       - key: DATABASE_URL
         sync: false
+      - key: CORS_ORIGIN
+        value: https://shlenpower-seat-booking-web.onrender.com
       - key: REDIS_URL
         fromService:
           name: shlenpower-seat-booking-redis

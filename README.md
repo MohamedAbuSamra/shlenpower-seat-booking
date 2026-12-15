@@ -28,7 +28,7 @@ Docker is still the review setup above (two API instances, two workers). This pa
 - Web: https://shlenpower-seat-booking-web.onrender.com
 - API: https://shlenpower-seat-booking-api.onrender.com
 
-Free web services sleep after 15 minutes and take about a minute to wake. The API process also runs the worker, because a separate Render worker is not on the free plan. Neon and the free Redis instance can cold-start or drop in-memory queue data on restart.
+Free web services sleep after 15 minutes and take about a minute to wake. A separate Render background worker is paid, so the free API service runs **two** in-process worker processes after migrate/seed (`scripts/start-cloud.sh`). Neon and the free Redis (Render Key Value) instance can cold-start or drop in-memory queue data on restart. Everything on this path stays on **free** Neon and Render plans.
 
 ## Tests and load
 
