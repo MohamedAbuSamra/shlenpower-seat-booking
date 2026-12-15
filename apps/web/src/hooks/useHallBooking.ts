@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ErrorCode, EventInfo, Hold, Me, Seat } from '@shlenpower/contracts';
 import { apiFetch } from '@/lib/api';
+import { publicEnv } from '@/lib/env';
 import type { Messages } from '@/lib/i18n';
 import { groupSeatsBySection } from '@/lib/seats';
 import { DEFAULT_SECTIONS } from '@/lib/session';
@@ -41,7 +42,7 @@ export function useHallBooking(email: string, t: Messages) {
     void refresh();
     const timer = setInterval(() => {
       void refresh();
-    }, 1500);
+    }, publicEnv.pollIntervalMs);
     return () => clearInterval(timer);
   }, [refresh]);
 
@@ -81,7 +82,7 @@ export function useHallBooking(email: string, t: Messages) {
       setSelected(selected.filter((s) => s !== seat.seatId));
       return;
     }
-    if (selected.length >= 6) {
+    if (selected.length >= publicEnv.maxSeatsPerHold) {
       return;
     }
     setSelected([...selected, seat.seatId]);

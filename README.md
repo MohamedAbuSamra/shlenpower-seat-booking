@@ -56,12 +56,14 @@ scripts/             Env runner + cloud start helpers
 
 ## Behaviour (short)
 
-- **Holds** — pessimistic `SELECT … FOR UPDATE` in Postgres; max 6 seats; 10-minute expiry via BullMQ.
+Tunables (hold minutes, seat caps, poll interval, seed event, …) live in env — see [ENV.md](ENV.md).
+
+- **Holds** — pessimistic `SELECT … FOR UPDATE` in Postgres; seat cap + expiry from env (BullMQ).
 - **Confirm / cancel** — same transactional ownership rules (see [DESIGN.md](DESIGN.md)).
 - **Waitlist** — offers free adjacent seats in the requested section when holds expire.
-- **Identity** — `X-User-Id` is the user’s email (≤ 50 chars).
-- **Live map** — web polls every 1.5s (no websockets yet).
-- **Rate limit** — Redis counter per user per 60s window.
+- **Identity** — `X-User-Id` is the user’s email (length capped by `USER_ID_MAX`).
+- **Live map** — web polls on `NEXT_PUBLIC_POLL_INTERVAL_MS` (no websockets yet).
+- **Rate limit** — Redis counter per user (`HOLD_RATE_LIMIT` / `HOLD_RATE_WINDOW_SECONDS`).
 
 ## Cloud demo (free)
 

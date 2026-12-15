@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { PoolClient } from 'pg';
 import type { WaitlistStatus } from '@shlenpower/contracts';
+import { env } from '../config/env';
 import { DatabaseService, type Queryable } from '../db/database.service';
 
 export type EventRow = {
@@ -123,8 +124,10 @@ export class BookingRepository {
   }
 
   async nextHoldExpiry(client: PoolClient): Promise<Date> {
+    const minutes = Math.max(1, Math.floor(env.holdDurationMinutes));
     const { rows } = await client.query<{ expires_at: Date }>(
-      `SELECT NOW() + INTERVAL '10 minutes' AS expires_at`,
+      `SELECT NOW() + make_interval(mins => $1) AS expires_at`,
+      [minutes],
     );
     return rows[0].expires_at;
   }

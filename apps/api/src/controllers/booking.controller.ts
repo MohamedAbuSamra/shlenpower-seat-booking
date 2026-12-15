@@ -19,6 +19,7 @@ import { getUserId } from '../common/user-id.middleware';
 import { IdempotencyService } from '../common/idempotency.service';
 import { RateLimitService } from '../common/rate-limit.service';
 import { withTimeout } from '../common/with-timeout';
+import { env } from '../config/env';
 import { DatabaseService } from '../db/database.service';
 import { RedisService } from '../redis/redis.service';
 import { BookingService } from '../services/booking.service';
@@ -39,13 +40,13 @@ export class BookingController {
     let db = false;
     let redisUp = false;
     try {
-      await withTimeout(this.db.pool.query('SELECT 1'), 2500);
+      await withTimeout(this.db.pool.query('SELECT 1'), env.healthTimeoutMs);
       db = true;
     } catch {
       db = false;
     }
     try {
-      const pong = await withTimeout(this.redis.client.ping(), 2500);
+      const pong = await withTimeout(this.redis.client.ping(), env.healthTimeoutMs);
       redisUp = pong === 'PONG';
     } catch {
       redisUp = false;

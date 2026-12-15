@@ -1,54 +1,81 @@
 # Environment runbook
 
-Three local profiles (same idea as Daqayeq). Copy `.env.example` to the file for the profile you need. Files are gitignored.
+All tunable values live in env files — not hardcoded in app code.
 
 | Profile | File | Typical use |
 | --- | --- | --- |
-| `development` | `.env.development` | Day-to-day local API/web against Docker Postgres/Redis or Neon staging |
-| `local` | `.env.local` | LAN overrides (phone/tablet hitting your Mac) |
-| `production` | `.env` | Prod-shaped values when running built artifacts locally |
-
-## npm (uses `scripts/run-with-env.js`)
+| `development` | `.env.development` (+ `apps/web/.env.development`) | Day-to-day local |
+| `local` | `.env.local` | LAN overrides |
+| `production` | `.env` | Prod-shaped local runs |
 
 ```bash
-npm run dev:api          # development → Nest watch
-npm run dev:api:local
-npm run dev:web          # development → Next dev
-npm run dev:web:local
-
-npm run build:dev        # build all workspaces under development env
-npm run build:local
-npm run build:prod
-
-npm run start:api:dev    # run built API with development env
-npm run start:api        # production profile
-npm run start:web
-
-npm run verify           # contracts + api + web build (type/build gate)
+cp .env.example .env.development
+cp apps/web/.env.example apps/web/.env.development
 ```
 
-The runner **does not override** variables already present in `process.env`. Docker Compose, Render, Fly, and CI keep injecting env the way they do today — wrapping a start command with the runner is safe.
+## npm
 
-## Docker Compose (review path)
+```bash
+npm run dev:api / dev:web          # development profile via scripts/run-with-env.js
+npm run build:dev | build:local | build:prod
+npm run verify
+```
 
-`docker compose up --build` sets `DATABASE_URL` / `REDIS_URL` / `PORT` / `NEXT_PUBLIC_API_URL` in `docker-compose.yml`. No `.env` file required.
-
-## Render / Neon (free demo)
-
-Blueprint `render.yaml` sets service env. Paste Neon `DATABASE_URL` when Render asks. Redis comes from the free Key Value instance. Do not commit the Neon URL.
+The runner **never overrides** variables already set (Docker / Render / CI win).
 
 ## Variables
 
-| Key | Who reads it | Notes |
-| --- | --- | --- |
-| `DATABASE_URL` | API, migrate, seed, workers | Default local: `postgres://USER:PASSWORD@localhost:5432/booking` |
-| `REDIS_URL` | API, workers, rate limit, BullMQ | Default `redis://localhost:6379` |
-| `PORT` | API / Next | API default `3001`; Compose nginx fronts `:8080` |
-| `INSTANCE_ID` | API logs | Distinguishes api1/api2 |
-| `WORKER_ID` | Worker logs | |
-| `CORS_ORIGIN` | API | Comma-separated; omit locally for permissive CORS |
-| `NEXT_PUBLIC_API_URL` | Web (build-time) | Browser calls this host |
-| `API_BASE_URL` | Jest / load scripts | Defaults to `http://localhost:8080` |
-| `SHLENPOWER_ENV` | Set by runner | `development` \| `local` \| `production` |
+### Connections
 
-Startup banner from the runner prints profile name and **hosts only** (never passwords).
+| Key | Default (local) |
+| --- | --- |
+| `DATABASE_URL` | `postgres://USER:PASSWORD@localhost:5432/booking` |
+| `REDIS_URL` | `redis://localhost:6379` |
+| `PORT` | `3001` (API) |
+| `INSTANCE_ID` / `WORKER_ID` | `local-api` / `local-worker` |
+| `CORS_ORIGIN` | unset = permissive |
+| `API_BASE_URL` | `http://localhost:8080` (tests/load) |
+
+### Booking rules (API)
+
+| Key | Default |
+| --- | --- |
+| `HOLD_DURATION_MINUTES` | `10` |
+| `MAX_SEATS_PER_HOLD` | `6` |
+| `SEAT_SECTIONS` | `A,B,C,D,E` |
+| `SEAT_ROWS` / `SEAT_NUMBERS` | `10` / `10` |
+| `HOLD_RATE_LIMIT` | `10` |
+| `HOLD_RATE_WINDOW_SECONDS` | `60` |
+| `USER_ID_MAX` | `50` |
+| `HEALTH_TIMEOUT_MS` | `2500` |
+
+### Seed
+
+| Key | Default |
+| --- | --- |
+| `SEED_EVENT_NAME` | `Summer Concert` |
+| `SEED_EVENT_STARTS_AT` | `2027-06-20T17:00:00.000Z` (UTC) |
+| `SEED_EVENT_TIMEZONE` | `Asia/Amman` |
+
+### Web (`NEXT_PUBLIC_*`)
+
+| Key | Default |
+| --- | --- |
+| `NEXT_PUBLIC_API_URL` | `http://localhost:8080` |
+| `NEXT_PUBLIC_POLL_INTERVAL_MS` | `1500` |
+| `NEXT_PUBLIC_SEAT_SECTIONS` | `A,B,C,D,E` |
+| `NEXT_PUBLIC_USER_ID_MAX` | `50` |
+| `NEXT_PUBLIC_MAX_SEATS_PER_HOLD` | `6` |
+| `NEXT_PUBLIC_HOLD_DURATION_MINUTES` | `10` |
+| `NEXT_PUBLIC_EVENT_NAME` | `Summer Concert` |
+| `NEXT_PUBLIC_DEFAULT_LOCALE` | `ar` |
+
+Code entry points: `apps/api/src/config/env.ts`, `apps/web/src/lib/env.ts`.
+
+## Docker Compose
+
+Uses `env_file: .env.development` for APIs/workers/migrate, and overrides `DATABASE_URL` / `REDIS_URL` to the `postgres` / `redis` service hostnames. Web build args take `NEXT_PUBLIC_*` from the shell / `.env.development`.
+
+## Render
+
+Blueprint sets connection + public URLs. Paste Neon `DATABASE_URL` when asked. Add the booking-rule keys in the Render dashboard if you change defaults.

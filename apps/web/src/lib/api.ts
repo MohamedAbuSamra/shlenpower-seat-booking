@@ -1,6 +1,5 @@
 import type { ApiErrorBody } from '@shlenpower/contracts';
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080';
+import { publicEnv } from '@/lib/env';
 
 export interface ApiResult<T> {
   data?: T;
@@ -27,7 +26,7 @@ export async function apiFetch<T>(
 ): Promise<ApiResult<T>> {
   let res: Response;
   try {
-    res = await fetch(`${API_BASE}${path}`, {
+    res = await fetch(`${publicEnv.apiUrl}${path}`, {
       ...options,
       headers: {
         'Content-Type': 'application/json',

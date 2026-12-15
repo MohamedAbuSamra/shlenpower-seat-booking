@@ -4,6 +4,7 @@ import { Button } from '@/components/atoms/Button';
 import { Select } from '@/components/atoms/Select';
 import { TextInput } from '@/components/atoms/TextInput';
 import { Field } from '@/components/molecules/Field';
+import { publicEnv } from '@/lib/env';
 import type { Messages } from '@/lib/i18n';
 
 type Props = {
@@ -48,7 +49,7 @@ export function WaitlistForm({
             id="wait-count"
             type="number"
             min={1}
-            max={6}
+            max={publicEnv.maxSeatsPerHold}
             value={waitCount}
             onChange={(e) => onWaitCount(Number(e.target.value))}
           />

@@ -1,6 +1,7 @@
+import { env } from './config/env';
 import { getPool, closePool } from './db/pool';
 
-const API = process.env.API_BASE_URL ?? 'http://localhost:8080';
+const API = env.apiBaseUrl;
 const USERS = 1000;
 
 async function api(userId: string, path: string, init?: RequestInit): Promise<Response> {

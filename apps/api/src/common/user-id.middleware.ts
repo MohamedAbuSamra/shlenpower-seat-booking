@@ -1,6 +1,6 @@
 import { Injectable, NestMiddleware } from '@nestjs/common';
 import { NextFunction, Request, Response } from 'express';
-import { ApiError } from './api-error';
+import { env } from '../config/env';
 
 @Injectable()
 export class UserIdMiddleware implements NestMiddleware {
@@ -11,9 +11,13 @@ export class UserIdMiddleware implements NestMiddleware {
       return;
     }
     const userId = req.header('x-user-id') ?? req.header('X-User-Id');
-    if (!userId || userId.length === 0 || userId.length > 50) {
+    const max = env.userIdMax;
+    if (!userId || userId.length === 0 || userId.length > max) {
       res.status(400).json({
-        error: { code: 'INVALID_REQUEST', message: 'X-User-Id header is required (1–50 chars)' },
+        error: {
+          code: 'INVALID_REQUEST',
+          message: `X-User-Id header is required (1–${max} chars)`,
+        },
       });
       return;
     }

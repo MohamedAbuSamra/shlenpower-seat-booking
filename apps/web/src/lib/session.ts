@@ -1,9 +1,10 @@
+import { publicEnv } from '@/lib/env';
 import { Locale, normalizeEmail, validateEmail } from '@/lib/i18n';
 
 export const STORAGE_EMAIL = 'booking-user-email';
 export const STORAGE_LOCALE = 'booking-locale';
 export const LEGACY_STORAGE_NAME = 'booking-user-name';
-export const DEFAULT_SECTIONS = ['A', 'B', 'C', 'D', 'E'];
+export const DEFAULT_SECTIONS = publicEnv.seatSections;
 
 export function readStoredEmail(): string | null {
   if (typeof window === 'undefined') {
@@ -33,15 +34,16 @@ export function clearStoredEmail(): void {
 }
 
 export function readStoredLocale(): Locale {
+  const fallback = publicEnv.defaultLocale as Locale;
   if (typeof window === 'undefined') {
-    return 'ar';
+    return fallback;
   }
   const stored = localStorage.getItem(STORAGE_LOCALE);
   if (stored === 'ar' || stored === 'en') {
     return stored;
   }
-  localStorage.setItem(STORAGE_LOCALE, 'ar');
-  return 'ar';
+  localStorage.setItem(STORAGE_LOCALE, fallback);
+  return fallback;
 }
 
 export function writeStoredLocale(locale: Locale): void {

@@ -5,6 +5,7 @@ import {
   Noto_Kufi_Arabic,
   Plus_Jakarta_Sans,
 } from 'next/font/google';
+import { publicEnv } from '@/lib/env';
 import './globals.css';
 
 const displayEn = Bricolage_Grotesque({
@@ -37,7 +38,7 @@ const bodyAr = IBM_Plex_Sans_Arabic({
 
 export const metadata: Metadata = {
   title: 'Shlenpower · Seat Booking',
-  description: 'Hold and book seats for Summer Concert',
+  description: `Hold and book seats for ${publicEnv.eventName}`,
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

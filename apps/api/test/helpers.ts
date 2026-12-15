@@ -1,4 +1,6 @@
-const API = process.env.API_BASE_URL ?? 'http://localhost:8080';
+import { env } from '../src/config/env';
+
+const API = env.apiBaseUrl;
 
 export async function api(
   path: string,
@@ -28,10 +30,9 @@ export async function api(
 }
 
 export async function getEventId(): Promise<string> {
-  const pool = (await import('../src/db/pool')).getPool();
-  const { rows } = await pool.query('SELECT id FROM events LIMIT 1');
-  if (rows.length === 0) {
-    throw new Error('No event — run migrations and seed');
+  const res = await api('/events/current', { userId: 'seed-reader' });
+  if (res.status !== 200 || !res.body || typeof res.body !== 'object') {
+    throw new Error(`Failed to load current event: ${res.status}`);
   }
-  return rows[0].id as string;
+  return (res.body as { id: string }).id;
 }

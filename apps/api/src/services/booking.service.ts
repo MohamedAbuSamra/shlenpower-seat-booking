@@ -12,8 +12,9 @@ import type {
   WaitlistEntry,
 } from '@shlenpower/contracts';
 import { ApiError } from '../common/api-error';
+import { env } from '../config/env';
 import { DatabaseService } from '../db/database.service';
-import { parseSeatId, validateSeatIds } from '../domain/seat-utils';
+import { isValidSection, parseSeatId, validateSeatIds } from '../domain/seat-utils';
 import { HOLD_EXPIRY_QUEUE, WAITLIST_OFFER_QUEUE } from '../queue/queue.constants';
 import { BookingRepository } from '../repositories/booking.repository';
 
@@ -326,11 +327,15 @@ export class BookingService {
     section: string,
     count: number,
   ): Promise<WaitlistEntry> {
-    if (!['A', 'B', 'C', 'D', 'E'].includes(section)) {
+    if (!isValidSection(section)) {
       throw new ApiError('INVALID_REQUEST', 'Invalid section', 400);
     }
-    if (count < 1 || count > 6) {
-      throw new ApiError('INVALID_REQUEST', 'Count must be 1–6', 400);
+    if (count < 1 || count > env.maxSeatsPerHold) {
+      throw new ApiError(
+        'INVALID_REQUEST',
+        `Count must be 1–${env.maxSeatsPerHold}`,
+        400,
+      );
     }
 
     try {

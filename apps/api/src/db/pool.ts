@@ -1,4 +1,5 @@
 import { Pool, PoolConfig } from 'pg';
+import { env } from '../config/env';
 
 let pool: Pool | null = null;
 
@@ -23,8 +24,7 @@ function databaseConfig(connectionString: string): PoolConfig {
 
 export function getPool(): Pool {
   if (!pool) {
-    const url = process.env.DATABASE_URL ?? 'postgres://USER:PASSWORD@localhost:5432/booking';
-    pool = new Pool(databaseConfig(url));
+    pool = new Pool(databaseConfig(env.databaseUrl));
   }
   return pool;
 }

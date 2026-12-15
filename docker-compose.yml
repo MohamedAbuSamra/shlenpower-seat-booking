@@ -1,3 +1,9 @@
+# Booking rules (hold minutes, seed, sections, …) come from .env.development.
+# Hostnames below override localhost from that file for the Compose network.
+x-booking-env: &booking-env
+  env_file:
+    - .env.development
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -26,6 +32,7 @@ services:
       retries: 30
 
   migrate:
+    <<: *booking-env
     build:
       context: .
       dockerfile: apps/api/Dockerfile
@@ -40,6 +47,7 @@ services:
         condition: service_healthy
 
   api1:
+    <<: *booking-env
     build:
       context: .
       dockerfile: apps/api/Dockerfile
@@ -58,6 +66,7 @@ services:
       retries: 20
 
   api2:
+    <<: *booking-env
     build:
       context: .
       dockerfile: apps/api/Dockerfile
@@ -88,6 +97,7 @@ services:
         condition: service_healthy
 
   worker1:
+    <<: *booking-env
     build:
       context: .
       dockerfile: apps/worker/Dockerfile
@@ -100,6 +110,7 @@ services:
         condition: service_completed_successfully
 
   worker2:
+    <<: *booking-env
     build:
       context: .
       dockerfile: apps/worker/Dockerfile
@@ -115,10 +126,21 @@ services:
     build:
       context: .
       dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8080}
+        NEXT_PUBLIC_POLL_INTERVAL_MS: ${NEXT_PUBLIC_POLL_INTERVAL_MS:-1500}
+        NEXT_PUBLIC_SEAT_SECTIONS: ${NEXT_PUBLIC_SEAT_SECTIONS:-A,B,C,D,E}
+        NEXT_PUBLIC_USER_ID_MAX: ${NEXT_PUBLIC_USER_ID_MAX:-50}
+        NEXT_PUBLIC_MAX_SEATS_PER_HOLD: ${NEXT_PUBLIC_MAX_SEATS_PER_HOLD:-6}
+        NEXT_PUBLIC_HOLD_DURATION_MINUTES: ${NEXT_PUBLIC_HOLD_DURATION_MINUTES:-10}
+        NEXT_PUBLIC_EVENT_NAME: ${NEXT_PUBLIC_EVENT_NAME:-Summer Concert}
+        NEXT_PUBLIC_DEFAULT_LOCALE: ${NEXT_PUBLIC_DEFAULT_LOCALE:-ar}
     ports:
       - "3000:3000"
+    env_file:
+      - apps/web/.env.development
     environment:
-      NEXT_PUBLIC_API_URL: http://localhost:8080
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8080}
     depends_on:
       nginx:
         condition: service_started
