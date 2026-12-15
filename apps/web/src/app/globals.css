@@ -92,9 +92,16 @@ body {
   animation: rise 0.75s var(--ease) both;
 }
 
-.hero .lang-toggle {
-  justify-self: center;
-  margin-bottom: 0.35rem;
+/* One-shot chrome: pin language to the inline-end corner (LTR → right, RTL → left). */
+.hero-chrome {
+  width: 100%;
+  display: flex;
+  justify-content: end;
+  margin-block-end: 0.15rem;
+}
+
+.hero-chrome .lang-toggle {
+  justify-self: unset;
 }
 
 .brand {

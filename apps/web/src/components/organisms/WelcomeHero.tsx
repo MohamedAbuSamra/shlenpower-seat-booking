@@ -30,7 +30,9 @@ export function WelcomeHero({
 }: Props) {
   return (
     <section className="hero">
-      <LanguageToggle locale={locale} label={t.language} onChange={onLocaleChange} />
+      <div className="hero-chrome">
+        <LanguageToggle locale={locale} label={t.language} onChange={onLocaleChange} />
+      </div>
       <h1 className="brand">
         <span className="brand-name">{t.brand}</span>
         <span className="brand-line">{t.brandLine}</span>
