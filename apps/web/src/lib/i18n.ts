@@ -5,16 +5,21 @@ export type Locale = 'en' | 'ar';
 type ErrorMessages = Record<ErrorCode, string>;
 
 export type Messages = {
-  title: string;
+  brand: string;
+  brandLine: string;
+  tagline: string;
   yourName: string;
+  enter: string;
   language: string;
   event: string;
   seatMap: string;
+  stage: string;
   free: string;
   held: string;
   booked: string;
   mine: string;
   hold: string;
+  selected: string;
   confirm: string;
   cancel: string;
   expiresIn: string;
@@ -24,6 +29,8 @@ export type Messages = {
   yourPosition: string;
   waitlistOffer: string;
   bookings: string;
+  continueMap: string;
+  changeName: string;
   errors: ErrorMessages;
   retryAfter: string;
   loading: string;
@@ -31,25 +38,32 @@ export type Messages = {
 
 export const messages: Record<Locale, Messages> = {
   en: {
-    title: 'Event seat booking',
+    brand: 'Shlenpower',
+    brandLine: 'Seat Booking',
+    tagline: 'Pick your seats for Summer Concert. Hold them for ten minutes, then make them yours.',
     yourName: 'Your name',
+    enter: 'Enter the hall',
     language: 'Language',
     event: 'Event',
     seatMap: 'Seat map',
+    stage: 'Stage',
     free: 'Free',
     held: 'Held',
     booked: 'Booked',
     mine: 'Mine',
-    hold: 'Hold selected',
+    hold: 'Hold seats',
+    selected: 'selected',
     confirm: 'Confirm booking',
     cancel: 'Cancel hold',
-    expiresIn: 'Expires in',
+    expiresIn: 'Hold expires in',
     waitlist: 'Join waitlist',
     waitlistSection: 'Section',
     waitlistCount: 'Seats needed',
     yourPosition: 'Your position',
-    waitlistOffer: 'You have a waitlist offer!',
+    waitlistOffer: 'Waitlist offer — seats are held for you',
     bookings: 'Your bookings',
+    continueMap: 'Open seat map',
+    changeName: 'Change name',
     errors: {
       INVALID_REQUEST: 'Invalid request.',
       SEAT_UNAVAILABLE: 'Those seats are no longer available.',
@@ -65,25 +79,32 @@ export const messages: Record<Locale, Messages> = {
     loading: 'Loading…',
   },
   ar: {
-    title: 'حجز مقاعد الفعالية',
+    brand: 'Shlenpower',
+    brandLine: 'حجز المقاعد',
+    tagline: 'اختر مقاعدك لحفلة الصيف. احجزها مؤقتاً لعشر دقائق، ثم أكّد الحجز.',
     yourName: 'اسمك',
+    enter: 'ادخل القاعة',
     language: 'اللغة',
     event: 'الفعالية',
     seatMap: 'خريطة المقاعد',
+    stage: 'المسرح',
     free: 'متاح',
     held: 'محجوز مؤقتاً',
     booked: 'محجوز',
     mine: 'محجوز لي',
     hold: 'حجز مؤقت',
+    selected: 'محدد',
     confirm: 'تأكيد الحجز',
     cancel: 'إلغاء الحجز المؤقت',
-    expiresIn: 'ينتهي خلال',
+    expiresIn: 'ينتهي الحجز خلال',
     waitlist: 'انضم لقائمة الانتظار',
     waitlistSection: 'القسم',
     waitlistCount: 'عدد المقاعد',
     yourPosition: 'ترتيبك',
-    waitlistOffer: 'لديك عرض من قائمة الانتظار!',
+    waitlistOffer: 'عرض من قائمة الانتظار — المقاعد محجوزة لك',
     bookings: 'حجوزاتك',
+    continueMap: 'افتح خريطة المقاعد',
+    changeName: 'تغيير الاسم',
     errors: {
       INVALID_REQUEST: 'طلب غير صالح.',
       SEAT_UNAVAILABLE: 'المقاعد لم تعد متاحة.',

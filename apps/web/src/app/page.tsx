@@ -28,6 +28,7 @@ function formatEventTime(startsAt: string, eventTz: string, locale: Locale): str
 export default function HomePage() {
   const [locale, setLocale] = useState<Locale>('en');
   const [userName, setUserName] = useState('');
+  const [entered, setEntered] = useState(false);
   const [event, setEvent] = useState<EventInfo | null>(null);
   const [seats, setSeats] = useState<Seat[]>([]);
   const [me, setMe] = useState<Me | null>(null);
@@ -36,18 +37,28 @@ export default function HomePage() {
   const [waitSection, setWaitSection] = useState('A');
   const [waitCount, setWaitCount] = useState(2);
   const [countdown, setCountdown] = useState('');
+  const [busy, setBusy] = useState(false);
   const t = messages[locale];
 
   useEffect(() => {
-    setUserName(localStorage.getItem(STORAGE_USER) ?? '');
+    const name = localStorage.getItem(STORAGE_USER) ?? '';
+    setUserName(name);
+    if (name.trim()) {
+      setEntered(true);
+    }
     const stored = localStorage.getItem(STORAGE_LOCALE) as Locale | null;
     if (stored === 'ar' || stored === 'en') {
       setLocale(stored);
     }
   }, []);
 
+  useEffect(() => {
+    document.documentElement.lang = locale;
+    document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr';
+  }, [locale]);
+
   const refresh = useCallback(async () => {
-    if (!userName) {
+    if (!userName.trim()) {
       return;
     }
     const ev = await apiFetch<EventInfo>('/events/current', userName);
@@ -65,12 +76,15 @@ export default function HomePage() {
   }, [userName]);
 
   useEffect(() => {
+    if (!entered) {
+      return;
+    }
     void refresh();
     const timer = setInterval(() => {
       void refresh();
     }, 1500);
     return () => clearInterval(timer);
-  }, [refresh]);
+  }, [refresh, entered]);
 
   useEffect(() => {
     const hold = me?.activeHold;
@@ -114,7 +128,7 @@ export default function HomePage() {
   };
 
   const toggleSeat = (seat: Seat) => {
-    if (seat.status !== 'free') {
+    if (seat.status !== 'free' || me?.activeHold) {
       return;
     }
     if (selected.includes(seat.seatId)) {
@@ -132,10 +146,12 @@ export default function HomePage() {
       return;
     }
     setError('');
+    setBusy(true);
     const res = await apiFetch<Hold>(`/events/${event.id}/holds`, userName, {
       method: 'POST',
       body: JSON.stringify({ seatIds: selected }),
     });
+    setBusy(false);
     if (res.error) {
       showError(res.error.code, res.retryAfter);
       return;
@@ -148,10 +164,12 @@ export default function HomePage() {
     if (!me?.activeHold) {
       return;
     }
+    setBusy(true);
     const res = await apiFetch(`/holds/${me.activeHold.holdId}/confirm`, userName, {
       method: 'POST',
       body: '{}',
     });
+    setBusy(false);
     if (res.error) {
       showError(res.error.code, res.retryAfter);
       return;
@@ -163,7 +181,9 @@ export default function HomePage() {
     if (!me?.activeHold) {
       return;
     }
+    setBusy(true);
     await apiFetch(`/holds/${me.activeHold.holdId}`, userName, { method: 'DELETE' });
+    setBusy(false);
     await refresh();
   };
 
@@ -171,10 +191,13 @@ export default function HomePage() {
     if (!event) {
       return;
     }
+    setError('');
+    setBusy(true);
     const res = await apiFetch(`/events/${event.id}/waitlist`, userName, {
       method: 'POST',
       body: JSON.stringify({ section: waitSection, count: waitCount }),
     });
+    setBusy(false);
     if (res.error) {
       showError(res.error.code, res.retryAfter);
       return;
@@ -182,150 +205,258 @@ export default function HomePage() {
     await refresh();
   };
 
+  const enterHall = () => {
+    const name = userName.trim();
+    if (!name) {
+      return;
+    }
+    localStorage.setItem(STORAGE_USER, name);
+    setUserName(name);
+    setEntered(true);
+  };
+
   const dir = locale === 'ar' ? 'rtl' : 'ltr';
+
+  if (!entered) {
+    return (
+      <div className="app" dir={dir}>
+        <section className="hero">
+          <div className="lang-toggle" aria-label={t.language}>
+            <button
+              type="button"
+              className={locale === 'en' ? 'active' : ''}
+              onClick={() => {
+                setLocale('en');
+                localStorage.setItem(STORAGE_LOCALE, 'en');
+              }}
+            >
+              EN
+            </button>
+            <button
+              type="button"
+              className={locale === 'ar' ? 'active' : ''}
+              onClick={() => {
+                setLocale('ar');
+                localStorage.setItem(STORAGE_LOCALE, 'ar');
+              }}
+            >
+              ع
+            </button>
+          </div>
+          <h1 className="brand">
+            {t.brand}
+            <span>{t.brandLine}</span>
+          </h1>
+          <p className="hero-copy">{t.tagline}</p>
+          <div className="hero-actions">
+            <div className="field">
+              <label htmlFor="user-name">{t.yourName}</label>
+              <input
+                id="user-name"
+                value={userName}
+                autoComplete="nickname"
+                onChange={(e) => setUserName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    enterHall();
+                  }
+                }}
+              />
+            </div>
+            <button type="button" className="btn btn-primary" onClick={enterHall} disabled={!userName.trim()}>
+              {t.enter}
+            </button>
+          </div>
+        </section>
+      </div>
+    );
+  }
 
   return (
     <div className="app" dir={dir}>
-      <h1>{t.title}</h1>
-      <div className="card row">
-        <label>
-          {t.yourName}{' '}
-          <input
-            value={userName}
-            onChange={(e) => {
-              setUserName(e.target.value);
-              localStorage.setItem(STORAGE_USER, e.target.value);
-            }}
-          />
-        </label>
-        <label>
-          {t.language}{' '}
-          <select
-            value={locale}
-            onChange={(e) => {
-              const v = e.target.value as Locale;
-              setLocale(v);
-              localStorage.setItem(STORAGE_LOCALE, v);
-            }}
-          >
-            <option value="en">English</option>
-            <option value="ar">العربية</option>
-          </select>
-        </label>
-      </div>
-      {error ? <p className="error">{error}</p> : null}
-      {event ? (
-        <div className="card">
-          <h2>{t.event}</h2>
-          <p>
-            <strong>{event.name}</strong> — {formatEventTime(event.startsAt, event.timezone, locale)}
-          </p>
-        </div>
-      ) : (
-        <p>{t.loading}</p>
-      )}
-      {me?.activeHold ? (
-        <div className="card">
-          <p>
-            {t.expiresIn}: {countdown}
-            {me.activeHold.fromWaitlist ? ` — ${t.waitlistOffer}` : ''}
-          </p>
-          <p className="seat-id">{me.activeHold.seatIds.join(', ')}</p>
-          <div className="row">
-            <button type="button" onClick={() => void onConfirm()}>
-              {t.confirm}
+      <header className="event-line">
+        <strong>{event?.name ?? t.loading}</strong>
+        {event ? <span>{formatEventTime(event.startsAt, event.timezone, locale)}</span> : null}
+        <div style={{ marginInlineStart: 'auto', display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+          <span style={{ color: 'var(--ink-soft)', fontSize: '0.9rem' }}>{userName}</span>
+          <div className="lang-toggle" aria-label={t.language}>
+            <button
+              type="button"
+              className={locale === 'en' ? 'active' : ''}
+              onClick={() => {
+                setLocale('en');
+                localStorage.setItem(STORAGE_LOCALE, 'en');
+              }}
+            >
+              EN
             </button>
-            <button type="button" className="secondary" onClick={() => void onCancelHold()}>
-              {t.cancel}
+            <button
+              type="button"
+              className={locale === 'ar' ? 'active' : ''}
+              onClick={() => {
+                setLocale('ar');
+                localStorage.setItem(STORAGE_LOCALE, 'ar');
+              }}
+            >
+              ع
             </button>
           </div>
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={() => {
+              setEntered(false);
+              setSelected([]);
+            }}
+          >
+            {t.changeName}
+          </button>
         </div>
-      ) : null}
-      <div className="card">
-        <h2>{t.seatMap}</h2>
-        <div className="legend">
-          <span>{t.free}</span>
-          <span>{t.held}</span>
-          <span>{t.booked}</span>
-          <span>{t.mine}</span>
-        </div>
-        <div className="sections">
-          {Array.from(sections.entries()).map(([section, rows]) => (
-            <div key={section} className="section-block">
-              <h3>{section}</h3>
-              {Array.from(rows.entries())
-                .sort((a, b) => a[0] - b[0])
-                .map(([row, rowSeats]) => (
-                  <div key={row} className="seat-row">
-                    {rowSeats
-                      .sort((a, b) => a.number - b.number)
-                      .map((seat) => (
-                        <button
-                          key={seat.seatId}
-                          type="button"
-                          title={seat.seatId}
-                          className={`seat ${seat.status} ${selected.includes(seat.seatId) ? 'selected' : ''}`}
-                          onClick={() => toggleSeat(seat)}
-                        />
-                      ))}
-                  </div>
-                ))}
+      </header>
+
+      {error ? <p className="error">{error}</p> : null}
+
+      <div className="shell">
+        <section className="map-panel">
+          <div className="map-head">
+            <h2>{t.seatMap}</h2>
+            <div className="legend">
+              <span>
+                <i className="l-free" />
+                {t.free}
+              </span>
+              <span>
+                <i className="l-held" />
+                {t.held}
+              </span>
+              <span>
+                <i className="l-booked" />
+                {t.booked}
+              </span>
+              <span>
+                <i className="l-mine" />
+                {t.mine}
+              </span>
             </div>
-          ))}
+          </div>
+          <div className="stage">
+            <div className="stage-label">{t.stage}</div>
+            <div className="sections">
+              {Array.from(sections.entries()).map(([section, rows]) => (
+                <div key={section} className="section-block">
+                  <h3>{section}</h3>
+                  {Array.from(rows.entries())
+                    .sort((a, b) => a[0] - b[0])
+                    .map(([row, rowSeats]) => (
+                      <div key={row} className="seat-row">
+                        {rowSeats
+                          .sort((a, b) => a.number - b.number)
+                          .map((seat) => (
+                            <button
+                              key={seat.seatId}
+                              type="button"
+                              title={seat.seatId}
+                              aria-label={seat.seatId}
+                              disabled={seat.status !== 'free' || Boolean(me?.activeHold)}
+                              className={`seat ${seat.status} ${selected.includes(seat.seatId) ? 'selected' : ''}`}
+                              onClick={() => toggleSeat(seat)}
+                            />
+                          ))}
+                      </div>
+                    ))}
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <aside className="side">
+          {me?.activeHold ? (
+            <div className="hold-banner">
+              <div>
+                <div style={{ fontSize: '0.8rem', letterSpacing: '0.06em', textTransform: 'uppercase' }}>
+                  {t.expiresIn}
+                </div>
+                <div className="countdown">{countdown}</div>
+                {me.activeHold.fromWaitlist ? <p>{t.waitlistOffer}</p> : null}
+                <p className="seat-id">{me.activeHold.seatIds.join(', ')}</p>
+              </div>
+              <div className="actions">
+                <button type="button" className="btn btn-brass" disabled={busy} onClick={() => void onConfirm()}>
+                  {t.confirm}
+                </button>
+                <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => void onCancelHold()}>
+                  {t.cancel}
+                </button>
+              </div>
+            </div>
+          ) : null}
+
+          <div className="panel">
+            <h3>{t.waitlist}</h3>
+            <div className="actions" style={{ marginBottom: '0.75rem' }}>
+              <div className="field" style={{ minWidth: 90 }}>
+                <label htmlFor="wait-section">{t.waitlistSection}</label>
+                <select id="wait-section" value={waitSection} onChange={(e) => setWaitSection(e.target.value)}>
+                  {(event?.sections ?? ['A', 'B', 'C', 'D', 'E']).map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="field" style={{ minWidth: 90 }}>
+                <label htmlFor="wait-count">{t.waitlistCount}</label>
+                <input
+                  id="wait-count"
+                  type="number"
+                  min={1}
+                  max={6}
+                  value={waitCount}
+                  onChange={(e) => setWaitCount(Number(e.target.value))}
+                />
+              </div>
+            </div>
+            <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void onJoinWaitlist()}>
+              {t.waitlist}
+            </button>
+            {me?.waitlist?.length ? (
+              <ul style={{ marginTop: '0.85rem' }}>
+                {me.waitlist.map((w) => (
+                  <li key={w.entryId}>
+                    {w.section}: {w.count} — {t.yourPosition} {w.position} ({w.status})
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+
+          {me?.bookings?.length ? (
+            <div className="panel">
+              <h3>{t.bookings}</h3>
+              <ul>
+                {me.bookings.map((b) => (
+                  <li key={b.bookingId} className="seat-id">
+                    {b.seatIds.join(', ')}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+        </aside>
+      </div>
+
+      <div className={`dock ${selected.length > 0 && !me?.activeHold ? 'open' : ''}`}>
+        <div>
+          <div style={{ fontWeight: 650 }}>
+            {selected.length} {t.selected}
+          </div>
+          <div className="seat-id">{selected.join(', ')}</div>
         </div>
-        <button type="button" onClick={() => void onHold()} disabled={selected.length === 0}>
-          {t.hold} ({selected.length})
+        <button type="button" className="btn btn-brass" disabled={busy || selected.length === 0} onClick={() => void onHold()}>
+          {t.hold}
         </button>
       </div>
-      <div className="card row">
-        <label>
-          {t.waitlistSection}{' '}
-          <select value={waitSection} onChange={(e) => setWaitSection(e.target.value)}>
-            {(event?.sections ?? ['A', 'B', 'C', 'D', 'E']).map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          {t.waitlistCount}{' '}
-          <input
-            type="number"
-            min={1}
-            max={6}
-            value={waitCount}
-            onChange={(e) => setWaitCount(Number(e.target.value))}
-          />
-        </label>
-        <button type="button" onClick={() => void onJoinWaitlist()}>
-          {t.waitlist}
-        </button>
-      </div>
-      {me?.waitlist?.length ? (
-        <div className="card">
-          <h3>{t.waitlist}</h3>
-          <ul>
-            {me.waitlist.map((w) => (
-              <li key={w.entryId}>
-                {w.section}: {w.count} — {t.yourPosition} {w.position} ({w.status})
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-      {me?.bookings?.length ? (
-        <div className="card">
-          <h3>{t.bookings}</h3>
-          <ul>
-            {me.bookings.map((b) => (
-              <li key={b.bookingId} className="seat-id">
-                {b.seatIds.join(', ')}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
     </div>
   );
 }
