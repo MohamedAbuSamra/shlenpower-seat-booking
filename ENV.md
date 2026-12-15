@@ -97,4 +97,7 @@ Code entry points: `apps/api/src/config/env.ts`, `apps/web/src/lib/env.ts`.
 
 ## Render
 
-Blueprint asks for Neon `DATABASE_URL` at deploy (`sync: false`). Never put that URL in the repo.
+- `DATABASE_URL` (Neon) is set **only** in the Render Dashboard / Blueprint prompt (`sync: false` in `render.yaml`). It is never committed.
+- Booking tunables and `NEXT_PUBLIC_*` are declared in `render.yaml` (non-secret) and can be overridden in the Dashboard.
+- Redis comes from the linked Render Key Value service (`REDIS_URL` fromService).
+- Do not upload a full `.env` file into the repo for Render — paste secrets in Dashboard → Environment.

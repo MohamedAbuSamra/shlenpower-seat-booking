@@ -1,6 +1,7 @@
 # Live demo on Render free tier + Neon Postgres.
-# Review path remains `docker compose up` (2 API instances + 2 workers).
-# Render background workers are paid, so two worker processes run inside the API web service.
+# Secrets (DATABASE_URL) are NOT in this file — set them in the Render Dashboard
+# (Environment → Add). Blueprint uses sync: false so deploys never pull secrets from git.
+# Review path: npm run compose:up (local .env.development, gitignored).
 
 services:
   - type: keyvalue
@@ -26,9 +27,9 @@ services:
         value: render-api
       - key: WORKER_ID
         value: render-worker
+      # Neon connection string — set only in Render Dashboard (never commit)
       - key: DATABASE_URL
         sync: false
-      # Blueprint create_new may suffix service names (e.g. -wtog); keep CORS in sync with the live web URL.
       - key: CORS_ORIGIN
         value: https://shlenpower-seat-booking-web-wtog.onrender.com
       - key: REDIS_URL
@@ -36,6 +37,31 @@ services:
           name: shlenpower-seat-booking-redis
           type: keyvalue
           property: connectionString
+      # Booking tunables (safe to ship; override in Dashboard if needed)
+      - key: HOLD_DURATION_MINUTES
+        value: "10"
+      - key: MAX_SEATS_PER_HOLD
+        value: "6"
+      - key: SEAT_SECTIONS
+        value: A,B,C,D,E
+      - key: SEAT_ROWS
+        value: "10"
+      - key: SEAT_NUMBERS
+        value: "10"
+      - key: HOLD_RATE_LIMIT
+        value: "10"
+      - key: HOLD_RATE_WINDOW_SECONDS
+        value: "60"
+      - key: USER_ID_MAX
+        value: "50"
+      - key: HEALTH_TIMEOUT_MS
+        value: "2500"
+      - key: SEED_EVENT_NAME
+        value: Summer Concert
+      - key: SEED_EVENT_STARTS_AT
+        value: "2027-06-20T17:00:00.000Z"
+      - key: SEED_EVENT_TIMEZONE
+        value: Asia/Amman
 
   - type: web
     name: shlenpower-seat-booking-web
@@ -50,3 +76,17 @@ services:
         value: "22"
       - key: NEXT_PUBLIC_API_URL
         value: https://shlenpower-seat-booking-api-wtog.onrender.com
+      - key: NEXT_PUBLIC_POLL_INTERVAL_MS
+        value: "1500"
+      - key: NEXT_PUBLIC_SEAT_SECTIONS
+        value: A,B,C,D,E
+      - key: NEXT_PUBLIC_USER_ID_MAX
+        value: "50"
+      - key: NEXT_PUBLIC_MAX_SEATS_PER_HOLD
+        value: "6"
+      - key: NEXT_PUBLIC_HOLD_DURATION_MINUTES
+        value: "10"
+      - key: NEXT_PUBLIC_EVENT_NAME
+        value: Summer Concert
+      - key: NEXT_PUBLIC_DEFAULT_LOCALE
+        value: ar
