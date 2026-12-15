@@ -46,7 +46,7 @@ scripts/                  run-with-env.js
 4. **Verify gate** — `npm run verify` builds contracts + api + web.
 5. **Arabic-first UI** — default `ar`, `html` lang/dir sync; email as `X-User-Id` (≤ 50).
 6. **Seat correctness** — pessimistic `FOR UPDATE` (DESIGN.md); DB is source of truth.
-7. **Live seat map** — web polls every 1.5s.
+7. **Live seat map** — Socket.IO + Redis pub/sub (`seats:changed`); poll is a slow fallback when the socket is up.
 
 ## Scripts (root)
 

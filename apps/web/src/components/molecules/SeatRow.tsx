@@ -7,10 +7,19 @@ type Props = {
   seats: Seat[];
   selected: string[];
   holdActive: boolean;
+  limitTipSeatId?: string | null;
+  limitTipText?: string;
   onToggle: (seat: Seat) => void;
 };
 
-export function SeatRow({ seats, selected, holdActive, onToggle }: Props) {
+export function SeatRow({
+  seats,
+  selected,
+  holdActive,
+  limitTipSeatId,
+  limitTipText,
+  onToggle,
+}: Props) {
   return (
     <div className="seat-row">
       {seats
@@ -22,6 +31,9 @@ export function SeatRow({ seats, selected, holdActive, onToggle }: Props) {
             seat={seat}
             selected={selected.includes(seat.seatId)}
             disabled={seat.status !== 'free' || holdActive}
+            tip={
+              limitTipSeatId === seat.seatId && limitTipText ? limitTipText : null
+            }
             onToggle={onToggle}
           />
         ))}

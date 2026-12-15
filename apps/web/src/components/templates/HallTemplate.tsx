@@ -13,9 +13,11 @@ type Props = {
 
 export function HallTemplate({ dir, header, error, map, sidebar, dock }: Props) {
   return (
-    <div className="app" dir={dir}>
-      {header}
-      {error}
+    <div className="app app--hall" dir={dir}>
+      <div className="hall-top">
+        {header}
+        {error}
+      </div>
       <div className="shell">
         {map}
         {sidebar}

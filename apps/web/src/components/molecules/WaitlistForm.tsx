@@ -1,7 +1,6 @@
 'use client';
 
 import { Button } from '@/components/atoms/Button';
-import { Select } from '@/components/atoms/Select';
 import { TextInput } from '@/components/atoms/TextInput';
 import { Field } from '@/components/molecules/Field';
 import { publicEnv } from '@/lib/env';
@@ -9,41 +8,29 @@ import type { Messages } from '@/lib/i18n';
 
 type Props = {
   t: Messages;
-  sections: string[];
   waitSection: string;
   waitCount: number;
   busy: boolean;
-  onWaitSection: (section: string) => void;
   onWaitCount: (count: number) => void;
   onJoin: () => void;
 };
 
+/** Section comes from the hall slider — only seats-needed is editable here. */
 export function WaitlistForm({
   t,
-  sections,
   waitSection,
   waitCount,
   busy,
-  onWaitSection,
   onWaitCount,
   onJoin,
 }: Props) {
   return (
     <>
-      <div className="actions wait-fields">
-        <Field id="wait-section" label={t.waitlistSection}>
-          <Select
-            id="wait-section"
-            value={waitSection}
-            onChange={(e) => onWaitSection(e.target.value)}
-          >
-            {sections.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </Select>
-        </Field>
+      <p className="waitlist-section">
+        <span className="waitlist-section__label">{t.waitlistSection}</span>
+        <span className="waitlist-section__value">{waitSection}</span>
+      </p>
+      <div className="wait-fields">
         <Field id="wait-count" label={t.waitlistCount}>
           <TextInput
             id="wait-count"
@@ -51,7 +38,17 @@ export function WaitlistForm({
             min={1}
             max={publicEnv.maxSeatsPerHold}
             value={waitCount}
-            onChange={(e) => onWaitCount(Number(e.target.value))}
+            onChange={(e) => {
+              const next = Number(e.target.value);
+              if (!Number.isFinite(next)) {
+                return;
+              }
+              const clamped = Math.min(
+                publicEnv.maxSeatsPerHold,
+                Math.max(1, Math.floor(next)),
+              );
+              onWaitCount(clamped);
+            }}
           />
         </Field>
       </div>

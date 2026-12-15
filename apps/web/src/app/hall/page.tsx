@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { ErrorText } from '@/components/atoms/ErrorText';
+import { HallInsight } from '@/components/molecules/HallInsight';
 import { BookingSidebar } from '@/components/organisms/BookingSidebar';
 import { EventHeader } from '@/components/organisms/EventHeader';
 import { SeatMap } from '@/components/organisms/SeatMap';
@@ -28,24 +29,28 @@ export default function HallPage() {
     return null;
   }
 
+  const onBack = () => {
+    leave();
+    booking.clearSelection();
+    router.push('/gate');
+  };
+
   return (
     <HallTemplate
       dir={dir}
       header={
-        <EventHeader
-          locale={locale}
-          t={t}
-          email={email}
-          eventName={booking.event?.name ?? null}
-          startsAt={booking.event?.startsAt ?? null}
-          timezone={booking.event?.timezone ?? null}
-          onLocaleChange={setLocale}
-          onChangeEmail={() => {
-            leave();
-            booking.clearSelection();
-            router.push('/gate');
-          }}
-        />
+        <>
+          <EventHeader
+            locale={locale}
+            t={t}
+            eventName={booking.event?.name ?? null}
+            startsAt={booking.event?.startsAt ?? null}
+            timezone={booking.event?.timezone ?? null}
+            onLocaleChange={setLocale}
+            onBack={onBack}
+          />
+          <HallInsight t={t} counts={booking.counts} hallCount={booking.sections.size} />
+        </>
       }
       error={booking.error ? <ErrorText>{booking.error}</ErrorText> : null}
       map={
@@ -54,23 +59,30 @@ export default function HallPage() {
           sections={booking.sections}
           selected={booking.selected}
           holdActive={Boolean(booking.me?.activeHold)}
+          activeSection={booking.waitSection}
+          sectionWaitlist={
+            booking.me?.waitlist?.find((entry) => entry.section === booking.waitSection) ??
+            null
+          }
+          limitTipSeatId={booking.limitTipSeatId}
+          onSectionChange={booking.setWaitSection}
           onToggle={booking.toggleSeat}
         />
       }
       sidebar={
         <BookingSidebar
           t={t}
+          email={email}
           me={booking.me}
-          sections={booking.sectionOptions}
           waitSection={booking.waitSection}
           waitCount={booking.waitCount}
           countdown={booking.countdown}
           busy={booking.busy}
-          onWaitSection={booking.setWaitSection}
           onWaitCount={booking.setWaitCount}
           onConfirm={() => void booking.onConfirm()}
           onCancelHold={() => void booking.onCancelHold()}
           onJoinWaitlist={() => void booking.onJoinWaitlist()}
+          onCancelWaitlist={(entryId) => void booking.onCancelWaitlist(entryId)}
         />
       }
       dock={
@@ -80,6 +92,8 @@ export default function HallPage() {
           open={booking.selected.length > 0 && !booking.me?.activeHold}
           busy={booking.busy}
           onHold={() => void booking.onHold()}
+          onClear={booking.clearSelection}
+          onRemove={booking.removeSeat}
         />
       }
     />

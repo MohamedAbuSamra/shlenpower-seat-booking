@@ -5,9 +5,13 @@ import type { ErrorCode, EventInfo, Hold, Me, Seat } from '@shlenpower/contracts
 import { apiFetch } from '@/lib/api';
 import { publicEnv } from '@/lib/env';
 import type { Messages } from '@/lib/i18n';
-import { groupSeatsBySection } from '@/lib/seats';
+import { useSeatLiveSync } from '@/hooks/useSeatLiveSync';
+import { countSeatStatuses, groupSeatsBySection } from '@/lib/seats';
 import { DEFAULT_SECTIONS } from '@/lib/session';
 import { formatCountdown } from '@/lib/time';
+
+/** Slow safety poll while Socket.IO is live; faster when disconnected. */
+const POLL_WHEN_LIVE_MS = 12_000;
 
 export function useHallBooking(email: string, t: Messages) {
   const [event, setEvent] = useState<EventInfo | null>(null);
@@ -15,6 +19,7 @@ export function useHallBooking(email: string, t: Messages) {
   const [me, setMe] = useState<Me | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [error, setError] = useState('');
+  const [limitTipSeatId, setLimitTipSeatId] = useState<string | null>(null);
   const [waitSection, setWaitSection] = useState('A');
   const [waitCount, setWaitCount] = useState(2);
   const [countdown, setCountdown] = useState('');
@@ -38,13 +43,18 @@ export function useHallBooking(email: string, t: Messages) {
     }
   }, [email]);
 
+  const liveConnected = useSeatLiveSync(event?.id, () => {
+    void refresh();
+  });
+
   useEffect(() => {
     void refresh();
+    const interval = liveConnected ? POLL_WHEN_LIVE_MS : publicEnv.pollIntervalMs;
     const timer = setInterval(() => {
       void refresh();
-    }, publicEnv.pollIntervalMs);
+    }, interval);
     return () => clearInterval(timer);
-  }, [refresh]);
+  }, [refresh, liveConnected]);
 
   useEffect(() => {
     const hold = me?.activeHold;
@@ -59,6 +69,7 @@ export function useHallBooking(email: string, t: Messages) {
   }, [me?.activeHold]);
 
   const sections = useMemo(() => groupSeatsBySection(seats), [seats]);
+  const counts = useMemo(() => countSeatStatuses(seats), [seats]);
 
   const showError = (code: string, retryAfter?: number) => {
     const msg = t.errors[code as ErrorCode] ?? code;
@@ -74,17 +85,28 @@ export function useHallBooking(email: string, t: Messages) {
     }
   };
 
+  useEffect(() => {
+    if (!limitTipSeatId) {
+      return;
+    }
+    const timer = window.setTimeout(() => setLimitTipSeatId(null), 2200);
+    return () => window.clearTimeout(timer);
+  }, [limitTipSeatId]);
+
   const toggleSeat = (seat: Seat) => {
     if (seat.status !== 'free' || me?.activeHold) {
       return;
     }
     if (selected.includes(seat.seatId)) {
+      setLimitTipSeatId(null);
       setSelected(selected.filter((s) => s !== seat.seatId));
       return;
     }
     if (selected.length >= publicEnv.maxSeatsPerHold) {
+      setLimitTipSeatId(seat.seatId);
       return;
     }
+    setLimitTipSeatId(null);
     setSelected([...selected, seat.seatId]);
   };
 
@@ -148,12 +170,35 @@ export function useHallBooking(email: string, t: Messages) {
       await refresh();
     });
 
+  const onCancelWaitlist = (entryId: string) =>
+    withBusy(async () => {
+      setError('');
+      const res = await apiFetch(`/waitlist/${entryId}`, email, { method: 'DELETE' });
+      if (res.error) {
+        showError(res.error.code, res.retryAfter);
+        return;
+      }
+      await refresh();
+    });
+
+  const clearSelection = () => {
+    setLimitTipSeatId(null);
+    setSelected([]);
+  };
+
+  const removeSeat = (seatId: string) => {
+    setLimitTipSeatId(null);
+    setSelected((prev) => prev.filter((id) => id !== seatId));
+  };
+
   return {
     event,
     me,
     sections,
+    counts,
     selected,
     error,
+    limitTipSeatId,
     waitSection,
     waitCount,
     countdown,
@@ -161,11 +206,13 @@ export function useHallBooking(email: string, t: Messages) {
     sectionOptions: event?.sections ?? DEFAULT_SECTIONS,
     setWaitSection,
     setWaitCount,
-    clearSelection: () => setSelected([]),
+    clearSelection,
+    removeSeat,
     toggleSeat,
     onHold,
     onConfirm,
     onCancelHold,
     onJoinWaitlist,
+    onCancelWaitlist,
   };
 }

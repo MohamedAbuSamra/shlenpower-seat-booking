@@ -1,20 +1,36 @@
 import type { Locale } from '@/lib/i18n';
 
-export function formatEventTime(startsAt: string, eventTz: string, locale: Locale): string {
+export type EventTimeParts = {
+  date: string;
+  time: string;
+  timezone: string;
+};
+
+/** Structured event time for chip UI (AR/EN). */
+export function formatEventTimeParts(
+  startsAt: string,
+  eventTz: string,
+  locale: Locale,
+): EventTimeParts {
   const d = new Date(startsAt);
-  const viewer = Intl.DateTimeFormat(locale === 'ar' ? 'ar' : 'en', {
+  const tag = locale === 'ar' ? 'ar' : 'en';
+  const date = new Intl.DateTimeFormat(tag, {
     weekday: 'short',
     day: 'numeric',
     month: 'long',
-    hour: '2-digit',
-    minute: '2-digit',
+    timeZone: eventTz,
   }).format(d);
-  const inEvent = new Intl.DateTimeFormat('en', {
+  const time = new Intl.DateTimeFormat(tag, {
     hour: '2-digit',
     minute: '2-digit',
     timeZone: eventTz,
   }).format(d);
-  return `${viewer} (${eventTz} ${inEvent})`;
+  return { date, time, timezone: eventTz };
+}
+
+export function formatEventTime(startsAt: string, eventTz: string, locale: Locale): string {
+  const { date, time, timezone } = formatEventTimeParts(startsAt, eventTz, locale);
+  return `${date}، ${time} · ${timezone}`;
 }
 
 export function formatCountdown(expiresAt: string, nowMs = Date.now()): string {
