@@ -1,5 +1,5 @@
-import { BookingService } from '../src/booking/booking.service';
 import { getPool, closePool } from '../src/db/pool';
+import { BookingService } from '../src/services/booking.service';
 import { api, getEventId } from './helpers';
 
 jest.setTimeout(120000);
@@ -62,7 +62,7 @@ describe('Integration tests (T1–T5)', () => {
       expect(holdRes.status).toBe(201);
       const holdId = (holdRes.body as { holdId: string }).holdId;
       await pool.query(`UPDATE holds SET expires_at = NOW() WHERE id = $1`, [holdId]);
-      const { BookingModule } = await import('../src/booking/booking.module');
+      const { BookingModule } = await import('../src/modules/booking.module');
       const { NestFactory } = await import('@nestjs/core');
       const ctx = await NestFactory.createApplicationContext(BookingModule, { logger: false });
       const booking = ctx.get(BookingService);
@@ -112,7 +112,7 @@ describe('Integration tests (T1–T5)', () => {
       body: JSON.stringify({ section, count: 1 }),
     });
     const { NestFactory } = await import('@nestjs/core');
-    const { BookingModule } = await import('../src/booking/booking.module');
+    const { BookingModule } = await import('../src/modules/booking.module');
     const ctx = await NestFactory.createApplicationContext(BookingModule, { logger: false });
     const booking = ctx.get(BookingService);
     await booking.processWaitlistOffers(eventId, section, seats);
