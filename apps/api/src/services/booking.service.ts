@@ -16,6 +16,7 @@ import { env } from '../config/env';
 import { DatabaseService } from '../db/database.service';
 import { isValidSection, parseSeatId, validateSeatIds } from '../domain/seat-utils';
 import { HOLD_EXPIRY_QUEUE, WAITLIST_OFFER_QUEUE } from '../queue/queue.constants';
+import { SeatsRealtimePublisher } from '../realtime/seats-realtime.publisher';
 import { BookingRepository } from '../repositories/booking.repository';
 
 /**
@@ -27,6 +28,7 @@ export class BookingService {
   constructor(
     private readonly db: DatabaseService,
     private readonly repo: BookingRepository,
+    private readonly seatsRealtime: SeatsRealtimePublisher,
     @InjectQueue(HOLD_EXPIRY_QUEUE) private readonly expiryQueue: Queue,
     @InjectQueue(WAITLIST_OFFER_QUEUE) private readonly waitlistQueue: Queue,
   ) {}
@@ -128,6 +130,7 @@ export class BookingService {
     });
 
     await this.scheduleExpiry(holdId, expiresAt);
+    await this.seatsRealtime.publish(eventId, 'hold');
     return {
       holdId,
       seatIds,
@@ -146,7 +149,7 @@ export class BookingService {
   }
 
   async confirmHold(holdId: string, userId: string): Promise<Booking> {
-    return this.db.withTransaction(async (client) => {
+    const booking = await this.db.withTransaction(async (client) => {
       const hold = await this.repo.confirmActiveHold(client, holdId, userId);
       if (!hold) {
         const check = await this.repo.findHoldMeta(client, holdId);
@@ -166,8 +169,10 @@ export class BookingService {
         await this.repo.insertBookingSeat(client, bookingId, seatId);
         await this.repo.moveSeatHoldToBooking(client, bookingId, seatId, holdId);
       }
-      return { bookingId, seatIds };
+      return { bookingId, seatIds, eventId: hold.event_id };
     });
+    await this.seatsRealtime.publish(booking.eventId, 'confirm');
+    return { bookingId: booking.bookingId, seatIds: booking.seatIds };
   }
 
   async cancelHold(holdId: string, userId: string): Promise<void> {
@@ -216,6 +221,11 @@ export class BookingService {
     if (!released || !eventId) {
       return false;
     }
+
+    await this.seatsRealtime.publish(
+      eventId,
+      terminalStatus === 'expired' ? 'expire' : 'cancel',
+    );
 
     for (const [section, seatIds] of sectionsReleased) {
       await this.waitlistQueue.add(
@@ -282,6 +292,7 @@ export class BookingService {
 
     if (offeredHoldId && offeredExpiresAt) {
       await this.scheduleExpiry(offeredHoldId, offeredExpiresAt);
+      await this.seatsRealtime.publish(eventId, 'waitlist_offer');
     }
     if (remaining.length > 0) {
       await this.waitlistQueue.add('offer', { eventId, section, releasedSeatIds: remaining });

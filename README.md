@@ -66,7 +66,7 @@ Tunables (hold minutes, seat caps, poll interval, seed event, …) live in env �
 - **Confirm / cancel** — same transactional ownership rules (see [DESIGN.md](DESIGN.md)).
 - **Waitlist** — offers free adjacent seats in the requested section when holds expire.
 - **Identity** — `X-User-Id` is the user’s email (length capped by `USER_ID_MAX`).
-- **Live map** — web polls on `NEXT_PUBLIC_POLL_INTERVAL_MS` (no websockets yet).
+- **Live map** — Socket.IO (`seats:changed`) via Redis pub/sub so every open hall refreshes on hold / confirm / cancel / expire; light poll remains as fallback.
 - **Rate limit** — Redis counter per user (`HOLD_RATE_LIMIT` / `HOLD_RATE_WINDOW_SECONDS`).
 
 ## Cloud demo (free)

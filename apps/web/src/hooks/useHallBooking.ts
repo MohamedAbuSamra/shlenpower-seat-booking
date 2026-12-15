@@ -5,9 +5,13 @@ import type { ErrorCode, EventInfo, Hold, Me, Seat } from '@shlenpower/contracts
 import { apiFetch } from '@/lib/api';
 import { publicEnv } from '@/lib/env';
 import type { Messages } from '@/lib/i18n';
+import { useSeatLiveSync } from '@/hooks/useSeatLiveSync';
 import { countSeatStatuses, groupSeatsBySection } from '@/lib/seats';
 import { DEFAULT_SECTIONS } from '@/lib/session';
 import { formatCountdown } from '@/lib/time';
+
+/** Slow safety poll while Socket.IO is live; faster when disconnected. */
+const POLL_WHEN_LIVE_MS = 12_000;
 
 export function useHallBooking(email: string, t: Messages) {
   const [event, setEvent] = useState<EventInfo | null>(null);
@@ -39,13 +43,18 @@ export function useHallBooking(email: string, t: Messages) {
     }
   }, [email]);
 
+  const liveConnected = useSeatLiveSync(event?.id, () => {
+    void refresh();
+  });
+
   useEffect(() => {
     void refresh();
+    const interval = liveConnected ? POLL_WHEN_LIVE_MS : publicEnv.pollIntervalMs;
     const timer = setInterval(() => {
       void refresh();
-    }, publicEnv.pollIntervalMs);
+    }, interval);
     return () => clearInterval(timer);
-  }, [refresh]);
+  }, [refresh, liveConnected]);
 
   useEffect(() => {
     const hold = me?.activeHold;

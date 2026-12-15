@@ -86,3 +86,20 @@ export interface HealthResponse {
   database: 'up' | 'down';
   redis: 'up' | 'down';
 }
+
+/** Socket.IO live seat-map sync (clients refetch `/seats` + `/me`). */
+export type SeatsChangedReason =
+  | 'hold'
+  | 'confirm'
+  | 'cancel'
+  | 'expire'
+  | 'waitlist_offer';
+
+export interface SeatsChangedEvent {
+  eventId: string;
+  reason: SeatsChangedReason;
+  at: string;
+}
+
+export const SEATS_CHANGED_EVENT = 'seats:changed' as const;
+export const SEATS_JOIN_EVENT = 'join' as const;
