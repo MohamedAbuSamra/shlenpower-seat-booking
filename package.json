@@ -6,8 +6,25 @@
     "packages/*"
   ],
   "scripts": {
+    "dev:api": "node scripts/run-with-env.js development -- npm run start:dev --workspace=@shlenpower/api",
+    "dev:api:local": "node scripts/run-with-env.js local -- npm run start:dev --workspace=@shlenpower/api",
+    "dev:api:prod": "node scripts/run-with-env.js production -- npm run start:dev --workspace=@shlenpower/api",
+    "dev:web": "node scripts/run-with-env.js development -- npm run dev --workspace=@shlenpower/web",
+    "dev:web:local": "node scripts/run-with-env.js local -- npm run dev --workspace=@shlenpower/web",
+    "dev:web:prod": "node scripts/run-with-env.js production -- npm run dev --workspace=@shlenpower/web",
+    "build": "npm run build --workspaces --if-present",
+    "build:dev": "node scripts/run-with-env.js development -- npm run build --workspaces --if-present",
+    "build:local": "node scripts/run-with-env.js local -- npm run build --workspaces --if-present",
+    "build:prod": "node scripts/run-with-env.js production -- npm run build --workspaces --if-present",
+    "start:api": "node scripts/run-with-env.js production -- npm run start --workspace=@shlenpower/api",
+    "start:api:dev": "node scripts/run-with-env.js development -- npm run start --workspace=@shlenpower/api",
+    "start:api:local": "node scripts/run-with-env.js local -- npm run start --workspace=@shlenpower/api",
+    "start:web": "node scripts/run-with-env.js production -- npm run start --workspace=@shlenpower/web",
+    "start:web:dev": "node scripts/run-with-env.js development -- npm run start --workspace=@shlenpower/web",
+    "start:web:local": "node scripts/run-with-env.js local -- npm run start --workspace=@shlenpower/web",
+    "typecheck": "npm run build --workspace=@shlenpower/contracts && npm run build --workspace=@shlenpower/api",
+    "verify": "npm run build --workspace=@shlenpower/contracts && npm run build --workspace=@shlenpower/api && npm run build --workspace=@shlenpower/web",
     "test": "npm run test --workspace=@shlenpower/api",
-    "load": "npm run load --workspace=@shlenpower/api",
-    "build": "npm run build --workspaces --if-present"
+    "load": "npm run load --workspace=@shlenpower/api"
   }
 }

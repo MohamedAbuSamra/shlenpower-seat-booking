@@ -4,11 +4,25 @@ Full-stack seat booking service (NestJS, PostgreSQL, Redis, BullMQ workers, Next
 
 HTTP shapes shared by the API and the web app live in `packages/contracts` (`@shlenpower/contracts`): events, seats, holds, bookings, waitlist entries, and error codes.
 
+Agent / env runbooks: [AGENTS.md](AGENTS.md) · [ENV.md](ENV.md) · design notes: [DESIGN.md](DESIGN.md).
+
 ## Quick start
 
 ```bash
 docker compose up --build
 ```
+
+### Local without Compose (env profiles)
+
+```bash
+cp .env.example .env.development   # edit DATABASE_URL / REDIS_URL / NEXT_PUBLIC_API_URL
+npm install
+npm run dev:api                    # Nest watch (development profile)
+npm run dev:web                    # Next dev (development profile)
+npm run verify                     # contracts + api + web build gate
+```
+
+`scripts/run-with-env.js` loads `.env.development` / `.env.local` / `.env` but never overrides variables already set (Docker, Render, and CI stay authoritative).
 
 - API (load-balanced): http://localhost:8080  
 - Web UI: http://localhost:3000  
