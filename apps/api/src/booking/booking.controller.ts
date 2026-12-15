@@ -33,27 +33,40 @@ export class BookingController {
   ) {}
 
   @Get('health')
-  async health(@Res({ passthrough: true }) res: Response): Promise<HealthResponse> {
+  async health(): Promise<HealthResponse> {
+    const withTimeout = async <T>(p: Promise<T>, ms: number): Promise<T> => {
+      let timer: NodeJS.Timeout | undefined;
+      try {
+        return await Promise.race([
+          p,
+          new Promise<T>((_, reject) => {
+            timer = setTimeout(() => reject(new Error('timeout')), ms);
+          }),
+        ]);
+      } finally {
+        if (timer) {
+          clearTimeout(timer);
+        }
+      }
+    };
+
     let db = false;
     let redisUp = false;
     try {
-      await getPool().query('SELECT 1');
+      await withTimeout(getPool().query('SELECT 1'), 2500);
       db = true;
     } catch {
       db = false;
     }
     try {
-      await this.redis.client.ping();
-      redisUp = true;
+      const pong = await withTimeout(this.redis.client.ping(), 2500);
+      redisUp = pong === 'PONG';
     } catch {
       redisUp = false;
     }
-    const ok = db && redisUp;
-    if (!ok) {
-      res.status(503);
-    }
+    // Assignment: always 200 with dependency status (also keeps Render free health checks unblocked).
     return {
-      status: ok ? 'ok' : 'degraded',
+      status: db && redisUp ? 'ok' : 'degraded',
       database: db ? 'up' : 'down',
       redis: redisUp ? 'up' : 'down',
     };
