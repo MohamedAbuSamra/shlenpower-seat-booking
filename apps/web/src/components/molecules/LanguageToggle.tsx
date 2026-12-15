@@ -14,6 +14,41 @@ const OPTIONS: { value: Locale; short: string; full: string }[] = [
   { value: 'en', short: 'EN', full: 'English' },
 ];
 
+function GlobeIcon() {
+  return (
+    <svg className="lang-dropdown__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.75" />
+      <path
+        d="M3.5 12h17M12 3.5c2.5 2.6 3.75 5.4 3.75 8.5S14.5 17.9 12 20.5C9.5 17.9 8.25 15.1 8.25 12S9.5 6.1 12 3.5Z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+function ChevronIcon({ open }: { open: boolean }) {
+  return (
+    <svg
+      className={open ? 'lang-dropdown__chevron is-open' : 'lang-dropdown__chevron'}
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path
+        d="M6.5 9.5 12 15l5.5-5.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 export function LanguageToggle({ locale, label, onChange }: Props) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -53,8 +88,9 @@ export function LanguageToggle({ locale, label, onChange }: Props) {
         aria-controls={listId}
         onClick={() => setOpen((value) => !value)}
       >
+        <GlobeIcon />
         <span className="lang-dropdown__value">{current.full}</span>
-        <span className="lang-dropdown__chevron" aria-hidden="true" />
+        <ChevronIcon open={open} />
       </button>
       {open ? (
         <ul

@@ -6,18 +6,26 @@ type Props = {
   seat: Seat;
   selected: boolean;
   disabled: boolean;
+  tip?: string | null;
   onToggle: (seat: Seat) => void;
 };
 
-export function SeatButton({ seat, selected, disabled, onToggle }: Props) {
+export function SeatButton({ seat, selected, disabled, tip, onToggle }: Props) {
   return (
-    <button
-      type="button"
-      title={seat.seatId}
-      aria-label={seat.seatId}
-      disabled={disabled}
-      className={`seat ${seat.status} ${selected ? 'selected' : ''}`}
-      onClick={() => onToggle(seat)}
-    />
+    <span className={tip ? 'seat-wrap has-tip' : 'seat-wrap'}>
+      <button
+        type="button"
+        title={seat.seatId}
+        aria-label={seat.seatId}
+        disabled={disabled}
+        className={`seat ${seat.status} ${selected ? 'selected' : ''}`}
+        onClick={() => onToggle(seat)}
+      />
+      {tip ? (
+        <span className="seat-tip" role="status">
+          {tip}
+        </span>
+      ) : null}
+    </span>
   );
 }
