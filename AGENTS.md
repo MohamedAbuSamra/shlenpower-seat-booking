@@ -29,9 +29,11 @@ apps/api/src/
   db/              Pool + DatabaseService / transactions
   common/          ApiError, middleware, rate limit, idempotency
   worker/          BullMQ processors → BookingService
-apps/web/src/app/         Next routes
-apps/web/src/components/  WelcomeGate, SeatMap, …
-apps/web/src/lib/         apiFetch, i18n, helpers
+apps/web/src/app/              Routes: `/` → `/gate` | `/hall` (route-based rendering)
+apps/web/src/components/
+  atoms/ molecules/ organisms/ templates/   Atomic design
+apps/web/src/hooks/            useLocale, useSessionEmail, useHallBooking
+apps/web/src/lib/              apiFetch, i18n, session, seats, time
 packages/contracts        Shared HTTP types
 scripts/                  run-with-env.js
 ```

@@ -1,6 +1,8 @@
 'use client';
 
 import type { Me } from '@shlenpower/contracts';
+import { Button } from '@/components/atoms/Button';
+import { WaitlistForm } from '@/components/molecules/WaitlistForm';
 import type { Messages } from '@/lib/i18n';
 
 type Props = {
@@ -43,48 +45,28 @@ export function BookingSidebar({
             <p className="seat-id">{me.activeHold.seatIds.join(', ')}</p>
           </div>
           <div className="actions">
-            <button type="button" className="btn btn-brass" disabled={busy} onClick={onConfirm}>
+            <Button variant="brass" disabled={busy} onClick={onConfirm}>
               {t.confirm}
-            </button>
-            <button type="button" className="btn btn-ghost" disabled={busy} onClick={onCancelHold}>
+            </Button>
+            <Button variant="ghost" disabled={busy} onClick={onCancelHold}>
               {t.cancel}
-            </button>
+            </Button>
           </div>
         </div>
       ) : null}
 
       <div className="panel">
         <h3>{t.waitlist}</h3>
-        <div className="actions wait-fields">
-          <div className="field">
-            <label htmlFor="wait-section">{t.waitlistSection}</label>
-            <select
-              id="wait-section"
-              value={waitSection}
-              onChange={(e) => onWaitSection(e.target.value)}
-            >
-              {sections.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="field">
-            <label htmlFor="wait-count">{t.waitlistCount}</label>
-            <input
-              id="wait-count"
-              type="number"
-              min={1}
-              max={6}
-              value={waitCount}
-              onChange={(e) => onWaitCount(Number(e.target.value))}
-            />
-          </div>
-        </div>
-        <button type="button" className="btn btn-primary" disabled={busy} onClick={onJoinWaitlist}>
-          {t.waitlist}
-        </button>
+        <WaitlistForm
+          t={t}
+          sections={sections}
+          waitSection={waitSection}
+          waitCount={waitCount}
+          busy={busy}
+          onWaitSection={onWaitSection}
+          onWaitCount={onWaitCount}
+          onJoin={onJoinWaitlist}
+        />
         {me?.waitlist?.length ? (
           <ul className="list-block">
             {me.waitlist.map((w) => (

@@ -44,13 +44,15 @@ npm run load                       # concurrent hold fan-out
 
 ```
 apps/api/            Nest API (MVC: controllers → services → repositories)
-apps/web/            Next.js booking UI
+apps/web/            Next.js UI — atomic design + route-based pages
 apps/worker/         Worker packaging (same API worker bundle)
 packages/contracts/  Shared HTTP types and error codes
 scripts/             Env runner + cloud start helpers
 ```
 
-API layers: `controllers/` (HTTP) → `services/` (rules) → `repositories/` (SQL). See [AGENTS.md](AGENTS.md).
+- **API:** `controllers/` → `services/` → `repositories/` (see [AGENTS.md](AGENTS.md))
+- **Web routes:** `/` redirects → `/gate` (email entry) or `/hall` (seat map)
+- **Web UI:** `atoms` → `molecules` → `organisms` → `templates` → route pages
 
 ## Behaviour (short)
 

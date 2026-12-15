@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/atoms/Button';
 import type { Messages } from '@/lib/i18n';
 
 type Props = {
@@ -19,14 +20,9 @@ export function SelectionDock({ t, selected, open, busy, onHold }: Props) {
         </div>
         <div className="seat-id">{selected.join(', ')}</div>
       </div>
-      <button
-        type="button"
-        className="btn btn-brass"
-        disabled={busy || selected.length === 0}
-        onClick={onHold}
-      >
+      <Button variant="brass" disabled={busy || selected.length === 0} onClick={onHold}>
         {t.hold}
-      </button>
+      </Button>
     </div>
   );
 }
