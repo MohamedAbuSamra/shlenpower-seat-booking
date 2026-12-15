@@ -37,3 +37,9 @@ Confirm uses the same pattern: `UPDATE holds … WHERE status = 'active' AND exp
 **Considered:** version column on `seats`, retry on conflict.
 
 **Rejected:** under flash-sale load, retry storms amplify traffic and still require careful bound on retries. Pessimistic `FOR UPDATE` on a small set of rows (≤6 seats per request) is simpler and predictable for this workload.
+
+## Early mistakes (fixed)
+
+1. First web draft imported `pg` in the browser and invented non-existent endpoints. Fixed with `GET /events/current` and a thin client.
+2. Waitlist `pickAdjacentSeats` keyed rows incorrectly; now uses `section-row`.
+3. T3 test first tried a client `ROLLBACK` around `processWaitlistOffers`; replaced with an idempotent double-processing assertion.

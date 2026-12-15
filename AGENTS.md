@@ -20,11 +20,13 @@ NestJS + Next.js monorepo for the Shlenpower Group event seat-booking take-home.
 ## Layout
 
 ```
-apps/api/          Nest API + migrate/seed/load + embedded worker entry
-apps/web/          Next UI (Arabic-default gate → seat map)
-apps/worker/       Docker/Fly worker packaging (runs API worker bundle)
-packages/contracts Shared TS types compiled before api/web builds
-scripts/           run-with-env.js, cloud start helpers
+apps/api/                 Nest API + migrate/seed/load + embedded worker entry
+apps/web/src/app/         Next routes (page + layout + globals)
+apps/web/src/components/  WelcomeGate, SeatMap, BookingSidebar, SelectionDock, …
+apps/web/src/lib/         apiFetch, i18n, seat grouping, time helpers
+apps/worker/              Worker packaging (same API worker bundle)
+packages/contracts        Shared TS types compiled before api/web builds
+scripts/                  run-with-env.js, cloud start helpers
 ```
 
 ## Conventions (align with Mohamed’s TS apps)

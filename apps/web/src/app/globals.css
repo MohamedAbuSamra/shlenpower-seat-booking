@@ -468,6 +468,10 @@ html[lang='en'] .stage-label {
   font-size: var(--text-sm);
 }
 
+.list-block {
+  margin-top: 0.85rem;
+}
+
 .panel ul {
   margin: 0;
   padding-inline-start: 1.1rem;

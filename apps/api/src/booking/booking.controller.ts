@@ -19,6 +19,7 @@ import { ApiError } from '../common/api-error';
 import { getUserId } from '../common/user-id.middleware';
 import { IdempotencyService } from '../common/idempotency.service';
 import { RateLimitService } from '../common/rate-limit.service';
+import { withTimeout } from '../common/with-timeout';
 import { RedisService } from '../redis/redis.service';
 import { getPool } from '../db/pool';
 import { BookingService } from './booking.service';
@@ -34,22 +35,6 @@ export class BookingController {
 
   @Get('health')
   async health(): Promise<HealthResponse> {
-    const withTimeout = async <T>(p: Promise<T>, ms: number): Promise<T> => {
-      let timer: NodeJS.Timeout | undefined;
-      try {
-        return await Promise.race([
-          p,
-          new Promise<T>((_, reject) => {
-            timer = setTimeout(() => reject(new Error('timeout')), ms);
-          }),
-        ]);
-      } finally {
-        if (timer) {
-          clearTimeout(timer);
-        }
-      }
-    };
-
     let db = false;
     let redisUp = false;
     try {
@@ -64,7 +49,7 @@ export class BookingController {
     } catch {
       redisUp = false;
     }
-    // Assignment: always 200 with dependency status (also keeps Render free health checks unblocked).
+    // Always 200 with dependency status (keeps Render free health checks unblocked).
     return {
       status: db && redisUp ? 'ok' : 'degraded',
       database: db ? 'up' : 'down',
@@ -74,8 +59,7 @@ export class BookingController {
 
   @Get('events/current')
   async getCurrentEvent() {
-    const pool = (await import('../db/pool')).getPool();
-    const { rows } = await pool.query(
+    const { rows } = await getPool().query(
       'SELECT id FROM events ORDER BY starts_at LIMIT 1',
     );
     if (rows.length === 0) {
