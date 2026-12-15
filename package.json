@@ -1,0 +1,12 @@
+{
+  "name": "shlenpower-seat-booking",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "test": "npm run test --workspace=@shlenpower/api",
+    "load": "npm run load --workspace=@shlenpower/api",
+    "build": "npm run build --workspaces --if-present"
+  }
+}
